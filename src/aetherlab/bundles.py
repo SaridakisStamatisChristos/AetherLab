@@ -16,7 +16,7 @@ from .workspace import uid, now, Workspace
 MAX_TOTAL=512*1024**2
 MAX_ENTRIES=1000
 MAX_MEMBER=64*1024**2
-ALLOWED_NAME=re.compile(r"^(manifest\.json|project\.json|catalog\.sqlite|blobs/[0-9a-f]{64})$")
+ALLOWED_NAME=re.compile(r"^(manifest\.json|project\.json|catalog\.sqlite|settings\.json|blobs/[0-9a-f]{64})$")
 
 def _hash_file(path):
     h=hashlib.sha256();n=0
@@ -78,6 +78,7 @@ def _read_archive(source,stage,expected=None):
         expected_root="project.json" if manifest["schema"]=="project-exchange/v1" else "catalog.sqlite"
         other_root="catalog.sqlite" if expected_root=="project.json" else "project.json"
         if expected_root not in files or other_root in files:raise ValueError("archive root mismatch")
+        if manifest["schema"]=="project-exchange/v1" and "settings.json" in files:raise ValueError("unexpected settings")
         stage.mkdir(parents=True,exist_ok=True)
         for name,expected_file in sorted(files.items()):
             if not isinstance(expected_file,dict) or set(expected_file)!={"sha256","size"} or type(expected_file["size"]) is not int or not isinstance(expected_file["sha256"],str) or not re.fullmatch("[0-9a-f]{64}",expected_file["sha256"]):
@@ -141,9 +142,17 @@ def _validate_snapshot(root):
         if r.project_id!=p.id or r.id in protos:raise ValueError("protocol identity")
         protos[r.id]=r
     if p.revision not in revs or (snap["protocol_head"] is not None and snap["protocol_head"] not in protos):raise ValueError("missing head")
+    if (revs[p.revision].title,revs[p.revision].archived)!=(p.title,p.archived):raise ValueError("project head metadata mismatch")
     for versions in (revs,protos):
+        visited=set()
         for r in versions.values():
-            if r.parent is not None and r.parent not in versions:raise ValueError("missing parent")
+            chain=set();cur=r
+            while cur is not None and cur.id not in visited:
+                if cur.id in chain:raise ValueError("revision cycle")
+                chain.add(cur.id)
+                if cur.parent is not None and cur.parent not in versions:raise ValueError("missing parent")
+                cur=versions.get(cur.parent)
+            visited.update(chain)
     for obj in snap["artifacts"]:
         a=ArtifactVersion.model_validate(obj)
         if a.id in arts:raise ValueError("duplicate artifact")
@@ -157,20 +166,53 @@ def _validate_snapshot(root):
         r=ImportReceipt.model_validate(obj)
         if r.id in seen or r.project_id!=p.id or r.artifact_id not in arts:raise ValueError("receipt ref")
         seen.add(r.id)
-    keys=set();nodes=set()
+    from pydantic import TypeAdapter
+    from .contracts import Identifier, CapabilityDescriptor
+    identifier=TypeAdapter(Identifier)
+    keys=set();nodes=set();node_kinds={}
     for r in snap["records"]:
-        if set(r)!={"kind","id","body"} or r["kind"] not in KINDS or not isinstance(r["body"],dict) or (r["kind"],r["id"]) in keys:raise ValueError("unknown or duplicate research record")
+        if not isinstance(r,dict) or set(r)!={"kind","id","body"} or r["kind"] not in KINDS or not isinstance(r["body"],dict) or (r["kind"],r["id"]) in keys:raise ValueError("unknown or duplicate research record")
+        identifier.validate_python(r["id"])
         keys.add((r["kind"],r["id"]))
-        if r["kind"]=="node":nodes.add(r["id"])
-        if r["kind"] in ("run","attempt"):ActivityRun.model_validate(r["body"])
-        if r["kind"]=="claim":Claim.model_validate(r["body"])
+        body=r["body"];kind=r["kind"]
+        if "id" in body and body["id"]!=r["id"]:raise ValueError("record id mismatch")
+        if kind=="node":
+            if body.get("kind") not in ("entity","activity","agent","external"):raise ValueError("node kind")
+            if body["kind"]=="entity" and r["id"] not in arts:raise ValueError("entity artifact missing")
+            nodes.add(r["id"]);node_kinds[r["id"]]=body["kind"]
+        if kind in ("run","attempt"):
+            run=ActivityRun.model_validate(body)
+            if run.evidence=="observed" and any(ref not in arts for ref in run.outputs):raise ValueError("observed output missing")
+        if kind=="claim":
+            c=Claim.model_validate(body)
+            if c.protocol not in protos:raise ValueError("claim protocol missing")
+        if kind=="observation":
+            ob=Observation.model_validate({k:v for k,v in body.items() if k!="exploratory"})
+            if ob.protocol not in protos or (ob.artifact and ob.artifact not in arts):raise ValueError("observation source missing")
+        if kind=="external_run":ActivityRun.model_validate(body["run"])
+        if kind=="capability":CapabilityDescriptor.model_validate(body["descriptor"])
+    for r in snap["records"]:
+        body=r["body"];kind=r["kind"]
+        if kind=="claim":
+            if body.get("parent") and ("claim",body["parent"]) not in keys:raise ValueError("claim parent missing")
+            for link in body["links"]:
+                target=link["target"]
+                if target not in arts and not any((k,target) in keys for k in ("observation","run","external_run","deviation")):raise ValueError("claim evidence missing")
+        if kind=="report":
+            for ref in (body.get("html"),body.get("markdown")):
+                if ref not in arts:raise ValueError("report render missing")
+        if kind=="collection" and any(ref not in arts for ref in body.get("members",[])):raise ValueError("collection ref missing")
+        if kind=="metadata_revision" and any(body.get(k) not in arts for k in ("from","to")):raise ValueError("metadata ref missing")
     adj={};indeg={n:0 for n in nodes};edges=set()
     for obj in snap["edges"]:
         e=ProvenanceEdge.model_validate(obj)
         key=(e.source,e.target,e.relation)
         if key in edges or e.source not in nodes or e.target not in nodes:raise ValueError("edge reference")
         edges.add(key)
-        if e.relation=="derives":adj.setdefault(e.source,[]).append(e.target);indeg[e.target]+=1
+        if e.relation=="derives":
+            s,t=node_kinds[e.source],node_kinds[e.target]
+            if s!="external" and t!="external" and {s,t}!={"entity","activity"}:raise ValueError("invalid derivation kinds")
+            adj.setdefault(e.source,[]).append(e.target);indeg[e.target]+=1
     queue=[n for n in nodes if indeg[n]==0];n=0
     while queue:
         s=queue.pop();n+=1

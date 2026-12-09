@@ -15,7 +15,7 @@ def backup(lab,destination):
         target=sqlite3.connect(dbpath)
         try:lab.db.backup(target)
         finally:target.close()
-        paths={"catalog.sqlite":dbpath}
+        paths={"catalog.sqlite":dbpath,"settings.json":lab.path/"settings.json"}
         for p in lab.list_projects():
             for a in lab.list_artifacts(p.id):
                 if lab.verify_artifact(a.ref).integrity!="verified":raise ValueError("incomplete workspace")
@@ -27,6 +27,9 @@ def restore(source,destination):
     if dest.exists():raise ValueError("restore requires new location")
     with tempfile.TemporaryDirectory(dir=dest.parent) as td:
         root=Path(td)/"workspace";_read_archive(source,root,"workspace-backup/v1")
+        if (root/"settings.json").exists():
+            from .contracts import Limits
+            Limits.model_validate(loads((root/"settings.json").read_bytes()))
         conn=sqlite3.connect((root/"catalog.sqlite").resolve().as_uri()+"?mode=ro",uri=True)
         try:
             conn.execute("PRAGMA trusted_schema=OFF")

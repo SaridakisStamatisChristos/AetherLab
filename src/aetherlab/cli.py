@@ -19,9 +19,11 @@ def doctor():
         except sqlite3.OperationalError: fts=False
     return dict(python=platform.python_version(),platform=platform.platform(),dependencies=dependencies,
                 supported_python=sys.version_info[:2] in ((3,11),(3,12)),fts5=fts,network_required=False,
-                external_adapters=False,schemas=["opaque/v1","scalar/v1"])
+                external_adapters=False,schemas=["opaque/v1","scalar/v1","table/v1","array/v1","artifact-ref/v1","research-run/v1","project-exchange/v1"],worker_limits={"concurrent":1,"timeout_seconds":60,"native_threads":1})
 
 def main(argv=None):
+    if sys.version_info[:2] not in ((3,11),(3,12)):
+        print(json.dumps({"error":"unsupported_python","detail":"Use CPython 3.11 or 3.12"}),file=sys.stderr);return 2
     p=argparse.ArgumentParser(prog="aetherlab")
     p.add_argument("--workspace",default="research-lab")
     p.add_argument("--json",action="store_true")

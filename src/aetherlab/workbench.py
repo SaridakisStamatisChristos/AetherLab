@@ -59,7 +59,10 @@ class Workbench(ThreadingHTTPServer):
                     with self.guard:
                         project=args["project"]
                         params={k:v for k,v in args.items() if k!="project"}
-                        result=activities.run(self.lab,project,**params,cancel=event.is_set)
+                        if "rerun_id" in params:
+                            if set(params)!={"rerun_id","approved"}:raise ValueError("unexpected rerun parameters")
+                            result=activities.rerun(self.lab,project,params["rerun_id"],approved=True,cancel=event.is_set)
+                        else:result=activities.run(self.lab,project,**params,cancel=event.is_set)
                     data={"status":result.status,"result":result.model_dump(mode="json")}
                 except Exception as exc:data={"status":"failed","error":str(exc)}
                 with self.jobs_lock:job.update(data)

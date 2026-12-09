@@ -20,7 +20,8 @@ class Conflict(ValueError): pass
 class Workspace:
     def __init__(self,path,limits=None):
         self.path=Path(path).resolve()
-        self.limits=limits or Limits()
+        requested=Limits.model_validate(limits) if limits is not None and not isinstance(limits,Limits) else limits
+        self.limits=requested or Limits()
         self._mutex=threading.RLock()
         self.path.mkdir(parents=True,exist_ok=True)
         self.blobs=self.path/"blobs"; self.blobs.mkdir(exist_ok=True)
@@ -28,6 +29,16 @@ class Workspace:
         self.lock=(self.path/"writer.lock").open("a+b")
         try:
             self._lock()
+            settings=self.path/"settings.json"
+            if settings.exists():
+                with settings.open("rb") as f:self.limits=Limits.model_validate(loads(f.read(2*1024**2+1)))
+                if requested is not None and self.limits!=requested:raise ValueError("workspace settings conflict; existing limits preserved")
+            else:
+                fd,temp=tempfile.mkstemp(dir=self.path)
+                try:
+                    with os.fdopen(fd,"wb") as f:f.write(self.limits.bytes());f.flush();os.fsync(f.fileno())
+                    os.replace(temp,settings)
+                finally:Path(temp).unlink(missing_ok=True)
             self.db=sqlite3.connect(self.path/"catalog.sqlite",isolation_level=None,timeout=5,check_same_thread=False)
             self.db.row_factory=sqlite3.Row
             self.db.execute("PRAGMA foreign_keys=ON")

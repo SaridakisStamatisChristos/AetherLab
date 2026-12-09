@@ -70,7 +70,13 @@ def _evidence(lab,project,id):
             if kind=="claim":
                 # Claim targets are evidence records, never other claims; prevent recursive review cycles.
                 links=r.get("links",[])
-                if any(x.get("target")==id for x in links):integrity="corrupt"
+                targets={x.get("target") for x in links}
+                claim_ids={x["id"] for x in lab.records(project,"claim")}
+                if targets&claim_ids:integrity="corrupt"
+                else:
+                    for target in targets:
+                        finding=_evidence(lab,project,target)
+                        if finding["integrity"]!="verified":integrity=finding["integrity"];break
             return {"kind":kind,"integrity":integrity,"ref":id,"imported":kind=="external_run"}
         except KeyError:continue
     return {"kind":"unknown","integrity":"missing","ref":id}

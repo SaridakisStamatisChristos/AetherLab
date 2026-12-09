@@ -31,16 +31,23 @@ def compare(candidate,reference,policy=None,*,candidate_context=None,reference_c
 
 def compare_artifacts(lab,project,candidate,reference,policy=None):
     p=policy or ComparisonPolicy()
-    a,b=lab.artifact(project,candidate),lab.artifact(project,reference)
+    if not isinstance(p,ComparisonPolicy):p=ComparisonPolicy.model_validate(p)
+    try:a,b=lab.artifact(project,candidate),lab.artifact(project,reference)
+    except KeyError:return ComparisonRecord(outcome="missing",policy=p,reason="artifact reference unavailable")
     if any(lab.verify_artifact(x.ref).integrity!="verified" for x in (a,b)):
         return ComparisonRecord(outcome="missing",policy=p,reason="artifact missing or corrupt")
     if a.id==b.id:return ComparisonRecord(outcome="exact_bytes",policy=p)
-    if a.ref.declared_schema!=b.ref.declared_schema or a.metadata.unit!=b.metadata.unit or a.metadata.axes!=b.metadata.axes or a.metadata.quantity_kind!=b.metadata.quantity_kind:
+    if a.ref.format!=b.ref.format or a.ref.declared_schema!=b.ref.declared_schema or a.metadata.unit!=b.metadata.unit or a.metadata.axes!=b.metadata.axes or a.metadata.quantity_kind!=b.metadata.quantity_kind or a.metadata.missingness!=b.metadata.missingness or any(a.metadata.extension.get(k)!=b.metadata.extension.get(k) for k in ("metric","table_spec","time_basis")):
         return ComparisonRecord(outcome="incomparable",policy=p,reason="scientific metadata differs")
     if a.ref.raw_digest==b.ref.raw_digest:return ComparisonRecord(outcome="exact_bytes",policy=p)
+    from .canonical import canonical,loads
+    if a.ref.format==b.ref.format=="json":
+        try:
+            if canonical(loads(lab.read_artifact(project,candidate)))==canonical(loads(lab.read_artifact(project,reference))):return ComparisonRecord(outcome="semantic_match",policy=p)
+        except ValueError:return ComparisonRecord(outcome="incomparable",policy=p,reason="invalid canonical JSON")
     from .previews import numeric_array
     if a.ref.format==b.ref.format=="npy":
         aa=numeric_array(lab.read_artifact(project,candidate));bb=numeric_array(lab.read_artifact(project,reference))
-        if aa.shape!=bb.shape:return ComparisonRecord(outcome="incomparable",policy=p,reason="shape")
+        if aa.shape!=bb.shape or aa.dtype!=bb.dtype:return ComparisonRecord(outcome="incomparable",policy=p,reason="shape or dtype")
         return compare(aa.ravel().tolist(),bb.ravel().tolist(),p)
     return ComparisonRecord(outcome="incomparable",policy=p,reason="no admitted numerical comparator")

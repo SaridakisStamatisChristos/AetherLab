@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const token=document.querySelector('meta[name="session"]').content;
-let project="", revision="", protocolHead="", cursor=null, active="artifacts", job=null, reportId=null, examples=[];
+let project="", revision="", protocolHead="", cursor=null, catalogSnapshot=null, active="artifacts", job=null, reportId=null, examples=[];
 function status(s){$("status").textContent=s;}
 function value(id){return $(id).value;}
 function lines(id){return value(id).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);}
@@ -51,8 +51,8 @@ async function projects(select){
   if(project){const p=await call("project");revision=p.revision;$("active-title").textContent=p.title;$("project-meta").textContent="Revision "+revision;$("rename-title").value=p.title;$("archive-project").checked=p.archived;await refresh();}
 }
 async function catalog(after=""){
-  const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,after,limit:30});
-  cursor=r.next;$("next-page").disabled=!cursor;
+  const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,after,limit:30,snapshot:after?catalogSnapshot:null});
+  catalogSnapshot=r.snapshot;cursor=r.next;$("next-page").disabled=!cursor;
   table($("artifact-list"),["Title","Format","Unit","Exact version"],r.items.map(a=>({id:a.id,cells:[a.metadata.title||"(untitled)",a.ref.format,a.metadata.unit??"Unknown",a.id]})),async id=>{$("artifact-id").value=id;await inspect();});
 }
 async function inspect(){
@@ -101,6 +101,7 @@ click("inspect",inspect);click("verify",async()=>show("artifact-detail",await ca
 form("metadata-form",async()=>{const a=await rawCall("metadata",'"old_id":'+JSON.stringify(value("artifact-id"))+',"metadata":'+value("metadata-json"));$("artifact-id").value=a.id;await catalog();await inspect();});
 form("collection-form",async()=>{const r=await call("collection",{title:value("collection-title"),ids:lines("collection-ids")});show("artifact-detail",r);});
 form("preview-form",preview);
+click("normalize-csv",async()=>{if(!value("table-spec").trim())throw Error("Declared schema required");const r=await call("normalize_csv",{id:value("artifact-id"),spec:parse("table-spec")});$("artifact-id").value=r.id;await catalog();await inspect();await preview();});
 form("protocol-form",async()=>{const fields=parse("protocol-json");const p=await call("protocol_save",{...fields,expected_revision:protocolHead||revision,question:value("question"),frozen:$("freeze").checked});await protocols();$("protocol-id").value=p.id;});
 form("observation-form",async()=>{const text=value("observation-json").trim();if(!text.startsWith("{"))throw Error("Observation object required");const r=await rawCall("observe",'"observation":{"protocol":'+JSON.stringify(value("protocol-id"))+','+text.slice(1));await protocols();show("observations",r);});
 form("deviation-form",async()=>{await call("deviation",{protocol_id:value("protocol-id"),author:value("deviation-author"),note:value("deviation-note")});await protocols();});
@@ -114,6 +115,7 @@ const presets={summary:{values:[1,2,3,4,5]},column_summary:{rows:[{x:1},{x:2}],c
 $("operation").addEventListener("change",()=>{$("parameters").value=JSON.stringify(presets[value("operation")],null,2);});
 async function poll(){if(!job)return;try{const r=await(await request("/api/job?"+new URLSearchParams({id:job}))).json();show("job-output",r);if(r.status==="running"){setTimeout(poll,250);return;}job=null;$("run-button").disabled=false;$("cancel").disabled=true;$("approve").checked=false;await runs();status("Reference attempt: "+r.status);}catch(e){status(e.message);job=null;$("run-button").disabled=false;$("cancel").disabled=true;}}
 form("run-form",async()=>{if(!$("approve").checked)throw Error("Approval required");const body='{"project":'+JSON.stringify(project)+',"operation":'+JSON.stringify(value("operation"))+',"parameters":'+value("parameters")+',"inputs":'+JSON.stringify(lines("run-inputs"))+',"approved":true}';const r=await(await request("/api/job",{method:"POST",body})).json();job=r.id;$("run-button").disabled=true;$("cancel").disabled=false;show("job-output",r);setTimeout(poll,200);});
+click("rerun",async()=>{if(!$("approve").checked)throw Error("Explicit approval required");if(job)throw Error("Attempt already active");const r=await(await request("/api/job",{method:"POST",body:JSON.stringify({project,rerun_id:value("rerun-id"),approved:true})})).json();job=r.id;$("run-button").disabled=true;$("cancel").disabled=false;show("job-output",r);setTimeout(poll,200);});
 click("cancel",async()=>{if(job)await request("/api/cancel",{method:"POST",body:JSON.stringify({id:job})});});
 form("compare-form",async()=>show("comparison-output",await call("compare",{candidate:value("candidate"),reference:value("reference"),policy:{atol:Number(value("atol")),rtol:Number(value("rtol"))}})));
 form("external-form",async()=>{const f=$("external-file").files[0];if(f.size>2*1024*1024)throw Error("Manifest too large");show("job-output",await call("external_run",{manifest:await f.text()}));await runs();});
