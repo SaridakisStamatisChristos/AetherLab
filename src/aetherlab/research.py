@@ -1,0 +1,100 @@
+"""Protocol observations, external run intake, claims and local review."""
+import io
+from .canonical import canonical, loads, digest
+from .contracts import ActivityRun, Observation, Claim, ProtocolRevision, ScientificMetadata
+from .workspace import uid, now, Conflict
+
+def protocol(lab,project,id):
+    row=lab.db.execute("SELECT body FROM protocols WHERE project=? AND id=?",(project,id)).fetchone()
+    if row is None:raise KeyError("protocol revision not found")
+    return ProtocolRevision.model_validate(loads(row[0]))
+
+def observe(lab,project,data):
+    o=Observation.model_validate(data)
+    p=protocol(lab,project,o.protocol)
+    if o.value is None and not o.missing_reason:raise ValueError("missing reason required")
+    if p.expected_unit!=o.unit:raise ValueError("declared outcome unit mismatch")
+    if o.artifact:lab.artifact(project,o.artifact)
+    if o.activity:lab.record(project,"run",o.activity)
+    body={**o.model_dump(mode="json"),"exploratory":not p.frozen}
+    with lab.transaction():
+        lab._put(project,"observation",o.id,body)
+        id=uid();lab._put(project,"observation_receipt",id,{"id":id,"observation":o.id,"at":now()})
+    return body
+
+def deviation(lab,project,protocol_id,note,author):
+    protocol(lab,project,protocol_id)
+    if not note or not author:raise ValueError("note and author required")
+    id=uid();body={"id":id,"protocol":protocol_id,"note":note,"author":author,"at":now()}
+    lab.put_record(project,"deviation",id,body);return body
+
+def import_run(lab,project,data):
+    raw=loads(data)
+    if not isinstance(raw,dict) or raw.get("schema")!="research-run/v1":raise ValueError("unsupported run schema")
+    body={k:v for k,v in raw.items() if k!="schema"}
+    body["evidence"]="imported_unverified"
+    r=ActivityRun.model_validate(body)
+    id=digest(canonical([r.origin,r.id]))
+    raw_hash=digest(data if isinstance(data,bytes) else data.encode("utf-8"))
+    record={"run":r.model_dump(mode="json"),"manifest_digest":raw_hash}
+    existing=lab.db.execute("SELECT body FROM records WHERE project=? AND kind='external_run' AND id=?",(project,id)).fetchone()
+    if existing and existing[0]!=canonical(record):raise Conflict("external run identity conflict")
+    art=lab.import_stream(project,io.BytesIO(data if isinstance(data,bytes) else data.encode("utf-8")),"external-run.json","research-run/v1","json")
+    missing=[]
+    for ref in r.inputs+r.outputs:
+        try:
+            a=lab.artifact(project,ref)
+            if lab.verify_artifact(a.ref).integrity!="verified":missing.append(ref)
+        except KeyError:missing.append(ref)
+    with lab.transaction():
+        lab._put(project,"external_run",id,record)
+        receipt=uid();lab._put(project,"external_run_receipt",receipt,{"id":receipt,"run":id,"manifest":art.id,"missing":missing,"at":now()})
+    return {"id":id,"declared_status":r.status,"local_execution":False,"missing":missing,"integrity":"incomplete" if missing else "verified_integrity"}
+
+def _evidence(lab,project,id):
+    try:
+        art=lab.artifact(project,id)
+        return {"kind":"artifact","integrity":lab.verify_artifact(art.ref).integrity,"ref":id}
+    except KeyError:pass
+    for kind in ("observation","run","external_run","deviation"):
+        try:
+            r=lab.record(project,kind,id)
+            refs=[r["artifact"]] if kind=="observation" and r.get("artifact") else r.get("inputs",[])+r.get("outputs",[])
+            if kind=="external_run":refs=r["run"]["inputs"]+r["run"]["outputs"]
+            integrity="verified"
+            for ref in refs:
+                try:
+                    if lab.verify_artifact(lab.artifact(project,ref).ref).integrity!="verified":integrity="corrupt"
+                except KeyError:integrity="missing"
+            return {"kind":kind,"integrity":integrity,"ref":id,"imported":kind=="external_run"}
+        except KeyError:continue
+    return {"kind":"unknown","integrity":"missing","ref":id}
+
+def add_claim(lab,project,data):
+    c=Claim.model_validate(data)
+    if c.status!="draft":raise ValueError("new claim must be draft")
+    protocol(lab,project,c.protocol)
+    if c.parent:lab.record(project,"claim",c.parent)
+    for e in c.links:
+        if _evidence(lab,project,e.target)["kind"]=="unknown":raise ValueError("unknown evidence target")
+    lab.put_record(project,"claim",c.id,c.model_dump(mode="json"))
+    return c
+
+def claim_findings(lab,project,id):
+    c=Claim.model_validate(lab.record(project,"claim",id))
+    findings=[]
+    for link in c.links:
+        f=_evidence(lab,project,link.target);f["relation"]=link.relation
+        if c.freshness=="follow_head" and f["kind"]=="artifact":
+            f["superseded"]=any(x["from"]==link.target for x in lab.records(project,"metadata_revision"))
+        findings.append(f)
+    return findings
+
+def review_claim(lab,project,id,reviewer,note,expected_revision):
+    if expected_revision!=id:raise Conflict("review target changed")
+    if any(x.get("parent")==id for x in lab.records(project,"claim")):raise Conflict("claim superseded")
+    if not reviewer or not note:raise ValueError("reviewer and note required")
+    findings=claim_findings(lab,project,id)
+    if any(f["integrity"]!="verified" or f.get("superseded") for f in findings):raise ValueError("evidence incomplete or stale")
+    rid=uid();body={"id":rid,"claim":id,"reviewer":reviewer,"note":note,"status":"reviewed","at":now(),"external_peer_review":False}
+    lab.put_record(project,"review",rid,body);return body
