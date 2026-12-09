@@ -190,6 +190,12 @@ def w8(root):
 
 def main():
     report={"schema":"benchmark/v1","revision":os.environ.get("GITHUB_SHA","unrecorded"),"seed":SEED,"python":sys.version,"os":platform.platform(),"cpu":platform.processor(),"logical_cpus":os.cpu_count(),"dependencies":{k:version(k) for k in DEPS},"thread_settings":{"OPENBLAS_NUM_THREADS":os.environ.get("OPENBLAS_NUM_THREADS"),"OMP_NUM_THREADS":os.environ.get("OMP_NUM_THREADS")},"measurement":"perf_counter seconds; fresh workspace per repeat; peak process RSS (Linux high-water, cumulative), setup excluded where indicated; no cache flush; semantic assertions before and/or after measured operation","workloads":{}}
+    if sys.platform=="linux":
+        try:
+            cpuinfo=Path("/proc/cpuinfo").read_text()
+            report["cpu"]=next(line.split(":",1)[1].strip() for line in cpuinfo.splitlines() if line.startswith("model name"))
+            report["memory_total_kib"]=int(next(line.split()[1] for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemTotal:")))
+        except (OSError,StopIteration,ValueError):pass
     try:
         import resource
         def peak():return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

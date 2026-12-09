@@ -16,8 +16,11 @@ OUT=ROOT/"qualification-evidence"
 OUT.mkdir(exist_ok=True)
 def cmd(args,cwd=None,env=None,capture=False):
     print("COMMAND",ascii([str(x) for x in args]),flush=True)
-    result=subprocess.run([str(x) for x in args],cwd=cwd,env=env,check=True,text=True,capture_output=capture,encoding="utf-8",errors="replace")
-    if capture:print(result.stdout,flush=True)
+    result=subprocess.run([str(x) for x in args],cwd=cwd,env=env,check=False,text=True,capture_output=capture,encoding="utf-8",errors="replace")
+    if capture:
+        print(result.stdout,flush=True)
+        if result.stderr:print(result.stderr,file=sys.stderr,flush=True)
+    result.check_returncode()
     return result.stdout
 def main():
     os.environ["PYTHONUTF8"]="1"
@@ -42,7 +45,7 @@ def main():
         (OUT/"dependencies.json").write_text(json.dumps(inventory,indent=2),encoding="utf-8")
         cmd([py,"-m","playwright","install",*(["--with-deps"] if os.name!="nt" else []),"chromium"],cwd=root,env=env)
         env.update(PYTHONPATH=str(ROOT/"scripts"/"offline_guard"),AETHERLAB_OFFLINE="1",AETHERLAB_BROWSER="1",AETHERLAB_ASSETS=str(OUT),OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1")
-        location=cmd([py,"-c","import aetherlab,sys,pathlib,socket; p=pathlib.Path(aetherlab.__file__).resolve(); assert p.is_relative_to(pathlib.Path(sys.prefix)); print(p); exec('try:\\n socket.getaddrinfo(\\\"example.invalid\\\",80)\\nexcept OSError as e:\\n assert \\\"qualification guard\\\" in str(e)\\nelse:\\n raise AssertionError(\\\"guard absent\\\")')"],cwd=root,env=env,capture=True).strip()
+        location=cmd([py,"-c","import aetherlab,sys,pathlib,socket; p=pathlib.Path(aetherlab.__file__).resolve(); assert p.is_relative_to(pathlib.Path(sys.prefix).resolve()), (str(p), str(pathlib.Path(sys.prefix).resolve())); print(p); exec('try:\\n socket.getaddrinfo(\\\"example.invalid\\\",80)\\nexcept OSError as e:\\n assert \\\"qualification guard\\\" in str(e)\\nelse:\\n raise AssertionError(\\\"guard absent\\\")')"],cwd=root,env=env,capture=True).strip()
         doctor=json.loads(cmd([cli,"doctor","--json"],cwd=root,env=env,capture=True))
         workspace=root/"work space Ω"
         cmd([cli,"workspace","init","--workspace",workspace],cwd=root,env=env)
