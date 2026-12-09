@@ -9,15 +9,18 @@ import sys
 import tempfile
 import venv
 
+for stream in (sys.stdout,sys.stderr):
+    if hasattr(stream,"reconfigure"):stream.reconfigure(encoding="utf-8",errors="backslashreplace")
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"qualification-evidence"
 OUT.mkdir(exist_ok=True)
 def cmd(args,cwd=None,env=None,capture=False):
-    print("COMMAND",repr([str(x) for x in args]),flush=True)
+    print("COMMAND",ascii([str(x) for x in args]),flush=True)
     result=subprocess.run([str(x) for x in args],cwd=cwd,env=env,check=True,text=True,capture_output=capture,encoding="utf-8",errors="replace")
     if capture:print(result.stdout,flush=True)
     return result.stdout
 def main():
+    os.environ["PYTHONUTF8"]="1"
     with tempfile.TemporaryDirectory(prefix="AetherLab native Ω ") as td:
         root=Path(td);dist=root/"dist";wheelhouse=root/"wheelhouse";dist.mkdir();wheelhouse.mkdir()
         constraints=ROOT/"constraints.txt"

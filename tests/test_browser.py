@@ -30,9 +30,15 @@ def test_native_browser(tmp_path):
                 page.locator("#upload button").click()
                 expect(page.locator("#artifact-id")).to_have_value(re.compile(r"^[0-9a-f]{64}$"))
                 page.locator("#table-spec").fill('{"columns":[{"name":"id","kind":"int64"},{"name":"value","kind":"decimal","null_token":"NA"},{"name":"note","kind":"string"}]}')
-                page.locator("#preview-form button").click()
+                page.get_by_role("button",name="Preview safely",exact=True).click()
                 page.get_by_text("9007199254740993",exact=True).wait_for()
                 assert page.get_by_text("NULL",exact=True).count()==1
+                source_id=page.locator("#artifact-id").input_value()
+                with page.expect_download() as downloaded:page.locator("#download").click()
+                assert Path(downloaded.value.path()).read_bytes()==b"\xef\xbb\xbfid,value,note\n9007199254740993,1.25,a\n9007199254740994,NA,\n"
+                page.locator("#normalize-csv").click()
+                expect(page.locator("#artifact-id")).not_to_have_value(source_id)
+                expect(page.locator("#preview-output")).to_contain_text("9007199254740993")
                 shot=page.screenshot(type="jpeg",quality=65,full_page=True)
                 if os.environ.get("AETHERLAB_ASSETS"):
                     p=Path(os.environ["AETHERLAB_ASSETS"]);p.mkdir(parents=True,exist_ok=True)

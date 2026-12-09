@@ -1,5 +1,6 @@
 """SQLite workspace, one local writer, immutable content-addressed blobs."""
 import contextlib
+import functools
 import hashlib
 import os
 import sqlite3
@@ -16,6 +17,12 @@ from .contracts import (Limits, Project, ProjectRevision, ScientificMetadata,
 def uid(): return uuid.uuid4().hex
 def now(): return datetime.now(timezone.utc).isoformat()
 class Conflict(ValueError): pass
+
+def serialized(method):
+    @functools.wraps(method)
+    def guarded(self,*args,**kwargs):
+        with self._mutex:return method(self,*args,**kwargs)
+    return guarded
 
 class Workspace:
     def __init__(self,path,limits=None):
@@ -81,6 +88,7 @@ COMMIT;
 
     @classmethod
     def open(cls,path,limits=None): return cls(path,limits)
+    @serialized
     def close(self): self.db.close(); self.lock.close()
     def __enter__(self): return self
     def __exit__(self,*args): self.close()
@@ -119,15 +127,18 @@ COMMIT;
         id=uid()
         self.db.execute("INSERT INTO audit VALUES (?,?)",(id,canonical(dict(id=id,action=action,target=target,created_at=now()))))
 
+    @serialized
     def project(self,id):
         row=self.db.execute("SELECT r.body FROM projects p JOIN revisions r ON r.id=p.head WHERE p.id=?",(id,)).fetchone()
         if row is None: raise KeyError("project not found")
         rev=ProjectRevision.model_validate(loads(row[0]))
         return Project(id=id,revision=rev.id,title=rev.title,archived=rev.archived)
 
+    @serialized
     def list_projects(self):
         return [self.project(r[0]) for r in self.db.execute("SELECT id FROM projects ORDER BY id")]
 
+    @serialized
     def create_project(self,title):
         id,rev_id=uid(),uid()
         rev=ProjectRevision(id=rev_id,project_id=id,title=title,created_at=now())
@@ -138,6 +149,7 @@ COMMIT;
             self._audit("create_project",id)
         return self.project(id)
 
+    @serialized
     def edit_project(self,id,expected_revision,title,archived=False):
         with self.transaction():
             if self.project(id).revision!=expected_revision: raise Conflict("stale project revision")
@@ -148,6 +160,7 @@ COMMIT;
             self._audit("edit_project",id)
         return self.project(id)
 
+    @serialized
     def save_protocol(self,project_id,expected_revision,question,**fields):
         with self.transaction():
             project=self.project(project_id)
@@ -161,14 +174,17 @@ COMMIT;
             self._audit("save_protocol",rev.id)
         return rev
 
+    @serialized
     def artifact(self,project_id,id):
         row=self.db.execute("SELECT body FROM artifacts WHERE project=? AND id=?",(project_id,id)).fetchone()
         if not row: raise KeyError("artifact not found")
         return ArtifactVersion.model_validate(loads(row[0]))
 
+    @serialized
     def list_artifacts(self,project_id):
         return [ArtifactVersion.model_validate(loads(r[0])) for r in self.db.execute("SELECT body FROM artifacts WHERE project=? ORDER BY id",(project_id,))]
 
+    @serialized
     def import_file(self,project_id,path,schema="opaque/v1",format="opaque",metadata=None):
         path=Path(path)
         for part in (path.absolute(),*path.absolute().parents):
@@ -177,6 +193,7 @@ COMMIT;
         with path.open("rb") as stream:
             return self.import_stream(project_id,stream,path.name,schema,format,metadata)
 
+    @serialized
     def import_stream(self,project_id,stream,source,schema="opaque/v1",format="opaque",metadata=None):
         self.project(project_id)
         if not source or len(source)>255 or any(ord(c)<32 or c in '/\\:<>"|?*' for c in source) or source in (".",".."):
@@ -226,6 +243,7 @@ COMMIT;
                 h.update(chunk)
         return h.hexdigest(),size
 
+    @serialized
     def verify_artifact(self,ref):
         path=self.blobs/ref.raw_digest
         status="missing"
@@ -234,6 +252,7 @@ COMMIT;
             except (OSError,ValueError): status="corrupt"
         return IntegrityFinding(artifact_id=ref.semantic_digest,integrity=status)
 
+    @serialized
     def read_artifact(self,project_id,id):
         art=self.artifact(project_id,id)
         if self.verify_artifact(art.ref).integrity!="verified": raise ValueError("artifact integrity error")
@@ -242,6 +261,7 @@ COMMIT;
         if len(data)!=art.size or digest(data)!=art.ref.raw_digest: raise ValueError("artifact changed")
         return data
 
+    @serialized
     def gc(self,confirm=False):
         # All historical catalog versions remain roots, including pinned reports.
         import re
@@ -254,6 +274,7 @@ COMMIT;
                 with self.transaction():self._audit("gc",uid())
             return result
 
+    @serialized
     def recovery(self):
         known={r[0] for r in self.db.execute("SELECT DISTINCT raw FROM artifacts")}
         return dict(database=self.db.execute("PRAGMA integrity_check").fetchone()[0],
@@ -261,9 +282,11 @@ COMMIT;
                     orphans=sorted(p.name for p in self.blobs.iterdir() if p.name not in known),
                     findings=[self.verify_artifact(ArtifactVersion.model_validate(loads(r[0])).ref).model_dump() for r in self.db.execute("SELECT body FROM artifacts")])
 
+    @serialized
     def records(self,project,kind):
         return [loads(r[0]) for r in self.db.execute("SELECT body FROM records WHERE project=? AND kind=? ORDER BY id",(project,kind))]
 
+    @serialized
     def record(self,project,kind,id):
         row=self.db.execute("SELECT body FROM records WHERE project=? AND kind=? AND id=?",(project,kind,id)).fetchone()
         if row is None: raise KeyError("record not found")
@@ -280,5 +303,6 @@ COMMIT;
         self._audit(kind,id)
         return True
 
+    @serialized
     def put_record(self,project,kind,id,body):
         with self.transaction(): return self._put(project,kind,id,body)

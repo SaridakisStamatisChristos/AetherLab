@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
 jobs:
   qualify:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[qualify]')

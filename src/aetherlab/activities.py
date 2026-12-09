@@ -133,7 +133,12 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
             while True:
                 if cancel and cancel():
                     status="cancelled";warnings=["cancelled by user"];break
-                if recv.poll(0.05):
+                remaining=deadline-time.monotonic()
+                if remaining<=0:
+                    status="failed";warnings=["worker timeout"];break
+                if recv.poll(min(0.05,remaining)):
+                    if time.monotonic()>=deadline:
+                        status="failed";warnings=["worker timeout"];break
                     try: status,result=recv.recv()
                     except EOFError: status="failed";warnings=["worker exited without result"]
                     break
