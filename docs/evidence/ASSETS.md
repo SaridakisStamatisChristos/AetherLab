@@ -1,4 +1,7 @@
 # Actual generated assets
 
-- artifact-explorer.jpg: Chromium smoke run 48255168533, source 1dc24b06171d28c96a91bd4c44980f08da9d5a82, SHA256 308ae56c87faf08dfd8d7f8627c6dcba6b7b4cc82c9d1004e69cdb4c142d29d1. Synthetic CSV; screenshot captured by Playwright, not a mockup.
-- calibration.png: benchmark run 48255637907, source 3f368ce8f4feefa338dce9f0c18e97636bc5de4f, SHA256 c078942eae6a31fd71e27acd62f1c8954d80f57691f937cf771d592e1da9a355. Actual computed synthetic series and independent fit check. No private data. Both assets project-authored under MIT.
+All from frozen source `a0e7bef7745fced7130dc663e5b8b723eb1ec281`, generated with synthetic data; original project-authored assets under MIT, not mockups.
+
+- [artifact-explorer.jpg](../assets/artifact-explorer.jpg): job 148162789057; SHA-256 `2030f36f4dfcad0a38c2b82c8feaae835bd351c6bb9d082f1e6490a2b2ca300e`.
+- [provenance-map.jpg](../assets/provenance-map.jpg): job 148162789057; SHA-256 `e82ff82170ae020df4034aea88d8eb49373513cdb304ff4d101230cc785aa334`.
+- [calibration.png](../assets/calibration.png): job 148162788860; SHA-256 `c078942eae6a31fd71e27acd62f1c8954d80f57691f937cf771d592e1da9a355`.

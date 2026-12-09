@@ -1,66 +1,66 @@
 # Requirement register
 
-Every anchor inherits the complete acceptance text in the master handoff. No gate is closed by file presence.
+Source: [exact master handoff](MASTER_HANDOFF_V1.md). Frozen code candidate `a0e7bef7745fced7130dc663e5b8b723eb1ec281`; [native evidence](evidence/F5-FINAL.json), [benchmark evidence](evidence/benchmark-a0e7bef.json), [qualification report](QUALIFICATION_REPORT.md). State is **strict handoff acceptance**, not feature presence or CI success. A1 VERIFIED; 28 IMPLEMENTED_UNVERIFIED; F5 BLOCKED; 30 advanced anchors OPEN. Evidence references below name source/test basenames (source in `src/aetherlab`, tests in `tests`, harnesses in `scripts` unless a path is given). Local checks may pass while a prerequisite remains unclosed. No deviations approved.
 
-| ID | Package | Dependencies | State | Evidence |
-|---|---|---|---|---|
-| A1 | Installable application and capability baseline | none. | OPEN | — |
-| A2 | Strict research object schemas and canonical identity | A1. | OPEN | — |
-| A3 | Transactional workspace, project history and recovery | A2. | OPEN | — |
-| A4 | Content-addressed artifact store and bounded imports | A2,A3. | OPEN | — |
-| A5 | Shared service, SDK and CLI foundation | A1,A2,A3,A4. | OPEN | — |
-| B1 | Typed tabular intake and native previews | A5. | OPEN | — |
-| B2 | Document, array and media catalog | A4,A5. | OPEN | — |
-| B3 | Scientific metadata, tags and collections | B1,B2. | OPEN | — |
-| B4 | Bounded search, facets and catalog navigation | B3. | OPEN | — |
-| B5 | Provenance graph and artifact version navigation | A3,B3,B4. | OPEN | — |
-| C1 | Research questions, protocols and observation records | A5,B3,B5. | OPEN | — |
-| C2 | Reviewed reference activity registry and execution | C1,B1,B2. | OPEN | — |
-| C3 | External evidence intake and run identity | B5,C1,C2. | OPEN | — |
-| C4 | Evidence verification, numerical comparison and rerun | C2,C3. | OPEN | — |
-| C5 | Claims, evidence links and research review | C1,C3,C4. | OPEN | — |
-| D1 | Inert capability catalog and compatibility matrix | A5,B4,C3. | OPEN | — |
-| D2 | Neutral artifact and research exchange contracts | B1,B2,C3,D1. | OPEN | — |
-| D3 | Pinned scientific reports and reference rendering | C4,C5,D2. | OPEN | — |
-| D4 | Research evidence bundles and archive verification | A4,D2,D3. | OPEN | — |
-| D5 | Backup, restore and project comparison | A3,B5,C4,D4. | OPEN | — |
-| E1 | Local workspace shell and project navigation | A5,B5,C5,D5. | OPEN | — |
-| E2 | Artifact explorer and scientific inspection | E1,B1,B2,B4. | OPEN | — |
-| E3 | Research map, protocols and evidence review | E1,C1,C5,B5. | OPEN | — |
-| E4 | Activities, comparisons and capability center | E1,C2,C4,D1. | OPEN | — |
-| E5 | Report builder and complete research examples | E2,E3,E4,D3,D4,D5. | OPEN | — |
-| F1 | Export, portability and offline usability gate | E5. | OPEN | — |
-| F2 | Recovery, resource limits and adversarial integrity gate | F1,C4,D5. | OPEN | — |
-| F3 | Independent scientific and provenance qualification | F2,A5,B5,C5,D5,E5. | OPEN | — |
-| F4 | Performance evidence, graphical README and rights | F1,F2,F3. | OPEN | — |
-| F5 | Exact-revision full release qualification and closure | F1,F2,F3,F4. | OPEN | — |
-| G1 | Adapter specification and conformance kit | F5. | OPEN | — |
-| G2 | Explicit local launch and supervised adapter processes | G1. | OPEN | — |
-| G3 | Actual scientific workstation exchange adapters | G1,G2,D2. | OPEN | — |
-| G4 | Notebook, experiment and workflow run adapters | G1,G2,C3. | OPEN | — |
-| G5 | Adapter lifecycle, compatibility and isolation gate | G1,G2,G3,G4. | OPEN | — |
-| H1 | Research plan contracts and target closure | F5,G1. | OPEN | — |
-| H2 | Delegated workflow execution and lifecycle mapping | H1,G4,G5. | OPEN | — |
-| H3 | Delegated experimental campaigns and evidence aggregation | H1,G4,C5. | OPEN | — |
-| H4 | Cross-workstation typed handoffs and provenance assembly | H2,H3,G3. | OPEN | — |
-| H5 | Integrated campaign recovery and acceptance gate | H1,H2,H3,H4. | OPEN | — |
-| I1 | Structured literature and citation management | F5,B4,C5. | OPEN | — |
-| I2 | Research knowledge graph and semantic queries | I1,B5. | OPEN | — |
-| I3 | Evidence matrices and systematic review workflow | I1,I2,C5. | OPEN | — |
-| I4 | Method comparison and cross-study reproducibility assessment | I3,C4,H4. | OPEN | — |
-| I5 | Research integrity and knowledge assessment gate | I1,I2,I3,I4. | OPEN | — |
-| J1 | Large catalog indexing and bounded incremental scans | F5,B4. | OPEN | — |
-| J2 | Streaming artifact archive and storage tiers | J1,D4,D5. | OPEN | — |
-| J3 | Long-running campaigns and external execution reconciliation | H5,J2. | OPEN | — |
-| J4 | Optional AetherGrid resource delegation | G5,H5,J3. | OPEN | — |
-| J5 | Durability and scalability gate | J1,J2,J3,J4. | OPEN | — |
-| K1 | Research object packaging and standards mappings | F5,D4,I2. | OPEN | — |
-| K2 | Cross-project collections and shared immutable resources | K1,J2. | OPEN | — |
-| K3 | Portable project exchange and explicit merge conflicts | K1,K2,D5. | OPEN | — |
-| K4 | Local review collaboration and optional signed evidence | K3,I5. | OPEN | — |
-| K5 | Interoperability and collaborative research gate | K1,K2,K3,K4. | OPEN | — |
-| L1 | Multidisciplinary laboratory dashboard and research navigation | G5,H5,I5,J5,K5. | OPEN | — |
-| L2 | Advanced research reports and publication packages | L1,I5,K5. | OPEN | — |
-| L3 | Extension architecture and compatibility lifecycle | L1,G5,K5. | OPEN | — |
-| L4 | Native packaging, upgrades and long-term recovery | L1,L2,L3,J5. | OPEN | — |
-| L5 | Final 60-package qualification and release dossier | L1,L2,L3,L4. | OPEN | — |
+| ID | Package | Dependencies | State | Implementation / test references | Observed evidence | Remaining acceptance work |
+|---|---|---|---|---|---|---|
+| A1 | Installable application and capability baseline | none. | VERIFIED | pyproject.toml; cli.py; qualify.py | native 4/4; clean offline install, doctor, Unicode path, CLI/SDK, configuration and source install | None identified within initial baseline. |
+| A2 | Strict research object schemas and canonical identity | A1. | IMPLEMENTED_UNVERIFIED | contracts.py; workspace.py; test_foundation.py; test_release_closure.py | canonical JSON, exact identities, strict schema refusal, golden digest tests | Complete strict typing of all core record bodies and explicit invalid identifier/digest negatives; v1 only, no historical migration fixture. |
+| A3 | Transactional workspace, project history and recovery | A2. | IMPLEMENTED_UNVERIFIED | workspace.py; test_fault_oracles.py; test_final_audit.py | native writer lock, optimistic revisions, abrupt-process crash boundaries and rollback | Interrupted schema upgrade and fuller two-client stale-edit qualification. |
+| A4 | Content-addressed artifact store and bounded imports | A2,A3. | IMPLEMENTED_UNVERIFIED | workspace.py; test_foundation.py; test_release_boundaries.py | exact bytes, duplicate imports, limits, missing/corrupt blobs, concurrent imports | Exhaustive symlink and Windows case/alias collision probes; staging quota accounting audit. |
+| A5 | Shared service, SDK and CLI foundation | A1,A2,A3,A4. | IMPLEMENTED_UNVERIFIED | service.py; cli.py; test_final_audit.py | SDK/CLI parity for project, import and diagnostic; native wheel commands | Every shared mutation/error path parity and structured invalid/missing-file diagnostics. |
+| B1 | Typed tabular intake and native previews | A5. | IMPLEMENTED_UNVERIFIED | previews.py; test_catalog.py; test_portability.py; test_independent_contracts.py | BOM CSV, int64/decimal/null, Arrow normalization, malformed binary headers; W4 | Full positive Parquet roundtrip and quoted newline/non-ASCII independent cell oracle. |
+| B2 | Document, array and media catalog | A4,A5. | IMPLEMENTED_UNVERIFIED | previews.py; test_catalog.py; test_final_audit.py | inert notebook/HTML, finite arrays, raster limits, opaque files | Additional oversized shape/text/metadata and parser allocation adversaries. |
+| B3 | Scientific metadata, tags and collections | B1,B2. | IMPLEMENTED_UNVERIFIED | catalog.py; test_portability.py | metadata revisions, pinned/follow-head collections, facets | Controlled vocabulary, duplicate-tag and unit/axis validation policy fixtures. |
+| B4 | Bounded search, facets and catalog navigation | B3. | IMPLEMENTED_UNVERIFIED | catalog.py; test_final_audit.py; benchmark.py | FTS/fallback oracle, index rebuild, deterministic pagination, W2 10,000 records | B3 prerequisite not closed; receipt/time/status mutation snapshot semantics need explicit qualification. |
+| B5 | Provenance graph and artifact version navigation | A3,B3,B4. | IMPLEMENTED_UNVERIFIED | catalog.py; test_fault_oracles.py; test_catalog.py | 4,096 directed graphs, 543 DAGs, 100 seeded random DAGs, W3; browser lineage | Target-specific lineage export and full external-placeholder/pinned-version coverage. |
+| C1 | Research questions, protocols and observation records | A5,B3,B5. | IMPLEMENTED_UNVERIFIED | research.py; test_research.py; test_browser.py | protocols, observation IDs, acquisition metadata, evidence and contrary observations | Post-hoc freeze and conflicting observation duplicate tests; complete scope/lifecycle contract audit. |
+| C2 | Reviewed reference activity registry and execution | C1,B1,B2. | IMPLEMENTED_UNVERIFIED | activities.py; test_research.py; test_release_closure.py | six reference activities, worker timeout/cancel and serialized workers; W5 | Independent injected worker-death/restart and full versioned registry/output schema coverage. |
+| C3 | External evidence intake and run identity | B5,C1,C2. | IMPLEMENTED_UNVERIFIED | research.py; test_evidence_boundaries.py; test_research.py | exact external source bytes, failed imports, identity conflict, imported/observed distinction | Full cross-origin collision fixture and declared external lineage coverage. |
+| C4 | Evidence verification, numerical comparison and rerun | C2,C3. | IMPLEMENTED_UNVERIFIED | activities.py; research.py; test_release_boundaries.py; test_final_audit.py | comparisons, exact and numeric policies, bound units, rerun distinctions | All reachable run-integrity and typed-table comparator cases; corrupt-source rerun fixture. |
+| C5 | Claims, evidence links and research review | C1,C3,C4. | IMPLEMENTED_UNVERIFIED | research.py; test_extended_contracts.py; test_browser.py | claims, review queue, contrary evidence, imported labels, native claim review | Complete stale-source and supersede/withdraw/follow-head UI workflows. |
+| D1 | Inert capability catalog and compatibility matrix | A5,B4,C3. | IMPLEMENTED_UNVERIFIED | capabilities.py; test_exchange.py; test_evidence_boundaries.py | inert descriptor registration, raw bytes, conflicts, availability | Full metadata compatibility and hostile path/URL tests; no adapter activation claimed. |
+| D2 | Neutral artifact and research exchange contracts | B1,B2,C3,D1. | IMPLEMENTED_UNVERIFIED | exchange.py; test_extended_contracts.py; test_portability.py | neutral manifests, independent stdlib/Arrow consumer, new-project mapping | Standalone fixtures for every encoding and complete source archive retention contract audit. |
+| D3 | Pinned scientific reports and reference rendering | C4,C5,D2. | IMPLEMENTED_UNVERIFIED | reports.py; test_exchange.py; test_browser.py | pinned HTML/Markdown, plots and real run/claim report; W8 | Corrupted-source regeneration and complete warnings/comparator fields and Markdown parity. |
+| D4 | Research evidence bundles and archive verification | A4,D2,D3. | IMPLEMENTED_UNVERIFIED | bundles.py; test_independent_contracts.py; test_release_closure.py | distinct statuses, duplicate/symlink/tamper rejection, interrupted import; W6 | Exhaustive expansion and extra/missing member matrix; backup DB verification distinction. |
+| D5 | Backup, restore and project comparison | A3,B5,C4,D4. | IMPLEMENTED_UNVERIFIED | recovery.py; test_extended_contracts.py; test_release_boundaries.py | consistent backup, settings and revision comparison; W7 | Interrupted backup and corrupt restore adversarial matrix. |
+| E1 | Local workspace shell and project navigation | A5,B5,C5,D5. | IMPLEMENTED_UNVERIFIED | workbench.py; test_workbench_http.py; test_browser.py | native browser, loopback auth, project and navigation, SDK/CLI paths | Browser reopen/stale conflict, oversized requests and accessibility checks. |
+| E2 | Artifact explorer and scientific inspection | E1,B1,B2,B4. | IMPLEMENTED_UNVERIFIED | workbench.py; previews.py; test_browser.py | native typed preview, exact download, normalization and manifest | Collection navigation and full browser edit/filter/page/hostile-document scenarios. |
+| E3 | Research map, protocols and evidence review | E1,C1,C5,B5. | IMPLEMENTED_UNVERIFIED | workbench.py; research.py; test_browser.py | native graph traversal, observations and supporting/contradicting claim review | Browser claim supersession, follow-head warning and keyboard/layout acceptance. |
+| E4 | Activities, comparisons and capability center | E1,C2,C4,D1. | IMPLEMENTED_UNVERIFIED | workbench.py; activities.py; test_browser.py; test_evidence_boundaries.py | native explicit run, actual fit, SDK worker timeout/cancel, inert discovery | Browser cancellation/restart and capability removal flow, directory discovery UI. |
+| E5 | Report builder and complete research examples | E2,E3,E4,D3,D4,D5. | IMPLEMENTED_UNVERIFIED | gallery.py; reports.py; test_gallery.py; test_browser.py | 18/18 executable examples, six activities, actual report and bundle browser flow | Full editable raw fixtures for all example load paths and report preview/render UX acceptance. |
+| F1 | Export, portability and offline usability gate | E5. | IMPLEMENTED_UNVERIFIED | exchange.py; bundles.py; qualify.py; test_portability.py | offline install, neutral exports, exact originals, typed Arrow and browser bundle | Full canonical typed CSV regeneration and array/format parity coverage; E5 prerequisite. |
+| F2 | Recovery, resource limits and adversarial integrity gate | F1,C4,D5. | IMPLEMENTED_UNVERIFIED | workspace.py; bundles.py; test_fault_oracles.py; test_release_closure.py | process crashes, atomic import, rollback, timeout/cancel, archive adversaries | Complete worker restart/backup faults and bounded parsing/hostile-browser qualification; prerequisites. |
+| F3 | Independent scientific and provenance qualification | F2,A5,B5,C5,D5,E5. | IMPLEMENTED_UNVERIFIED | test_independent_contracts.py; test_fault_oracles.py; test_final_audit.py | independent rational/seeded numerical oracle, graph exhaustive and randomized oracle, archive checks | All R1–R10 subcases and prerequisite gates not closed. |
+| F4 | Performance evidence, graphical README and rights | F1,F2,F3. | IMPLEMENTED_UNVERIFIED | README.md; scripts/benchmark.py; docs/evidence/ASSETS.md; THIRD_PARTY_NOTICES.md | 24/24 exact-revision W1–W8 checks, real figures/screenshots, actual license inventory | Local performance/rights evidence recorded; F1–F3 remain open, full rights review for redistributed dependencies not claimed. |
+| F5 | Exact-revision full release qualification and closure | F1,F2,F3,F4. | BLOCKED | scripts/qualify.py; docs/evidence/F5-FINAL.json | 4/4 native clean-wheel jobs, 284/284 test executions, 24/24 benchmarks | Mandatory A–F anchors not all VERIFIED. No release closure or deviation approval. |
+| G1 | Adapter specification and conformance kit | F5. | OPEN | — | — | Not started; requires authorization. |
+| G2 | Explicit local launch and supervised adapter processes | G1. | OPEN | — | — | Not started; requires authorization. |
+| G3 | Actual scientific workstation exchange adapters | G1,G2,D2. | OPEN | — | — | Not started; requires authorization. |
+| G4 | Notebook, experiment and workflow run adapters | G1,G2,C3. | OPEN | — | — | Not started; requires authorization. |
+| G5 | Adapter lifecycle, compatibility and isolation gate | G1,G2,G3,G4. | OPEN | — | — | Not started; requires authorization. |
+| H1 | Research plan contracts and target closure | F5,G1. | OPEN | — | — | Not started; requires authorization. |
+| H2 | Delegated workflow execution and lifecycle mapping | H1,G4,G5. | OPEN | — | — | Not started; requires authorization. |
+| H3 | Delegated experimental campaigns and evidence aggregation | H1,G4,C5. | OPEN | — | — | Not started; requires authorization. |
+| H4 | Cross-workstation typed handoffs and provenance assembly | H2,H3,G3. | OPEN | — | — | Not started; requires authorization. |
+| H5 | Integrated campaign recovery and acceptance gate | H1,H2,H3,H4. | OPEN | — | — | Not started; requires authorization. |
+| I1 | Structured literature and citation management | F5,B4,C5. | OPEN | — | — | Not started; requires authorization. |
+| I2 | Research knowledge graph and semantic queries | I1,B5. | OPEN | — | — | Not started; requires authorization. |
+| I3 | Evidence matrices and systematic review workflow | I1,I2,C5. | OPEN | — | — | Not started; requires authorization. |
+| I4 | Method comparison and cross-study reproducibility assessment | I3,C4,H4. | OPEN | — | — | Not started; requires authorization. |
+| I5 | Research integrity and knowledge assessment gate | I1,I2,I3,I4. | OPEN | — | — | Not started; requires authorization. |
+| J1 | Large catalog indexing and bounded incremental scans | F5,B4. | OPEN | — | — | Not started; requires authorization. |
+| J2 | Streaming artifact archive and storage tiers | J1,D4,D5. | OPEN | — | — | Not started; requires authorization. |
+| J3 | Long-running campaigns and external execution reconciliation | H5,J2. | OPEN | — | — | Not started; requires authorization. |
+| J4 | Optional AetherGrid resource delegation | G5,H5,J3. | OPEN | — | — | Not started; requires authorization. |
+| J5 | Durability and scalability gate | J1,J2,J3,J4. | OPEN | — | — | Not started; requires authorization. |
+| K1 | Research object packaging and standards mappings | F5,D4,I2. | OPEN | — | — | Not started; requires authorization. |
+| K2 | Cross-project collections and shared immutable resources | K1,J2. | OPEN | — | — | Not started; requires authorization. |
+| K3 | Portable project exchange and explicit merge conflicts | K1,K2,D5. | OPEN | — | — | Not started; requires authorization. |
+| K4 | Local review collaboration and optional signed evidence | K3,I5. | OPEN | — | — | Not started; requires authorization. |
+| K5 | Interoperability and collaborative research gate | K1,K2,K3,K4. | OPEN | — | — | Not started; requires authorization. |
+| L1 | Multidisciplinary laboratory dashboard and research navigation | G5,H5,I5,J5,K5. | OPEN | — | — | Not started; requires authorization. |
+| L2 | Advanced research reports and publication packages | L1,I5,K5. | OPEN | — | — | Not started; requires authorization. |
+| L3 | Extension architecture and compatibility lifecycle | L1,G5,K5. | OPEN | — | — | Not started; requires authorization. |
+| L4 | Native packaging, upgrades and long-term recovery | L1,L2,L3,J5. | OPEN | — | — | Not started; requires authorization. |
+| L5 | Final 60-package qualification and release dossier | L1,L2,L3,L4. | OPEN | — | — | Not started; requires authorization. |

@@ -2,7 +2,7 @@
 
 **Local-first scientific research workstation** — immutable evidence, reproducible reference activities and portable laboratories.
 
-> Development candidate. Native release qualification and individual requirement closure are not yet certified. No external Aether installation is required.
+> Native CI candidate: 71/71 tests on each of four Windows/Ubuntu × Python 3.11/3.12 jobs. 24/24 benchmark checks passed. Formal A–F handoff closure is still blocked by remaining acceptance criteria; see the [qualification report](docs/QUALIFICATION_REPORT.md). No external Aether installation is required.
 
 ![Actual Chromium artifact explorer showing a synthetic CSV](docs/assets/artifact-explorer.jpg)
 
@@ -40,6 +40,8 @@ flowchart LR
     P --> B
 ```
 
+![Actual Chromium provenance map](docs/assets/provenance-map.jpg)
+
 ## Scientific reference laboratory
 
 ![Computed synthetic calibration y = 1 + 2x](docs/assets/calibration.png)
@@ -52,22 +54,22 @@ This plot was produced by Matplotlib from the actual synthetic calibration fixtu
 - Static reports, portable archives, backup/restore and 18 editable synthetic examples.
 - Explicit local capability discovery; no adapter activation or automatic execution.
 
-## Measured development benchmarks
+## Measured candidate benchmarks
 
-Ubuntu, Python 3.11.18, four logical CPUs; three fresh workspace repeats, seed 741. Source revision `3f368ce8f4feefa338dce9f0c18e97636bc5de4f`. All 24 semantic checks passed. These are historical development measurements, not measurements on the final candidate.
+Exact source revision `a0e7bef7745fced7130dc663e5b8b723eb1ec281`. Ubuntu, Python 3.11.18, AMD EPYC 9V45 96-Core Processor, 4 logical CPUs, 15.6 GiB visible RAM. Seed 741; three fresh-workspace repeats per workload; 24/24 semantic checks passed. One native numerical thread; timings are runner-specific, not universal performance guarantees. Peak RSS is cumulative process high-water on Linux; raw observations include disk bytes and measurement exclusions.
 
 | Workload | Successful repeats | Median (s) | Range (s) |
 |---|---:|---:|---:|
-| W1 | 3/3 | 1.502 | 1.468–1.674 |
-| W2 | 3/3 | 0.795 | 0.793–0.800 |
-| W3 | 3/3 | 0.131 | 0.126–0.135 |
-| W4 | 3/3 | 1.518 | 1.493–1.679 |
-| W5 | 3/3 | 7.691 | 7.457–7.808 |
-| W6 | 3/3 | 2.253 | 2.231–2.302 |
-| W7 | 3/3 | 3.226 | 3.152–3.245 |
-| W8 | 3/3 | 0.114 | 0.112–0.142 |
+| W1 | 3/3 | 1.891 | 1.853–1.924 |
+| W2 | 3/3 | 0.198 | 0.195–0.202 |
+| W3 | 3/3 | 0.119 | 0.118–0.120 |
+| W4 | 3/3 | 1.535 | 1.451–1.549 |
+| W5 | 3/3 | 6.786 | 6.772–7.791 |
+| W6 | 3/3 | 2.219 | 2.192–2.283 |
+| W7 | 3/3 | 3.266 | 3.224–3.277 |
+| W8 | 3/3 | 0.114 | 0.113–0.114 |
 
-[Raw observations](docs/evidence/benchmark-3f368ce.json) · [Benchmark harness](scripts/benchmark.py) · [CI run](https://github.com/SaridakisStamatisChristos/AetherLab/actions/runs/48255637907)
+[Raw observations](docs/evidence/benchmark-a0e7bef.json) · [Benchmark harness](scripts/benchmark.py) · [CI run](https://github.com/SaridakisStamatisChristos/AetherLab/actions/runs/48263444536)
 
 ## Documentation
 
