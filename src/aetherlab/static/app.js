@@ -56,7 +56,7 @@ async function revisionOptions(){
   $("revision-before").value=rs[0]?.id||"";$("revision-after").value=rs.at(-1)?.id||"";
 }
 async function catalog(after=""){
-  const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,after,limit:30,snapshot:after?catalogSnapshot:null});
+  const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,license:value("license-filter")||null,status:value("status-filter")||null,imported_from:value("date-from")||null,imported_to:value("date-to")||null,after,limit:30,snapshot:after?catalogSnapshot:null});
   catalogSnapshot=r.snapshot;cursor=r.next;$("next-page").disabled=!cursor;
   table($("artifact-list"),["Title","Format","Unit","Exact version"],r.items.map(a=>({id:a.id,cells:[a.metadata.title||"(untitled)",a.ref.format,a.metadata.unit??"Unknown",a.id]})),async id=>{$("artifact-id").value=id;await inspect();});
 }

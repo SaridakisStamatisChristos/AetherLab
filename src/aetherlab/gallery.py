@@ -32,6 +32,9 @@ def exercise(lab,id,approved=False):
         r=activities.run(lab,p,e["operation"],e["parameters"],approved=True)
         result={"run":r.id,"status":r.status}
         if r.outputs:result["output"]=loads(lab.read_artifact(p,r.outputs[0]))
+        if id=="EX04":
+            column=activities.run(lab,p,"column_summary",{"rows":[{"v":1},{"v":None},{"v":3}],"column":"v","missing_policy":"omit"},approved=True)
+            result["column_run"]=column.id
         if id=="EX05":
             bad=activities.run(lab,p,"least_squares",{"x":[[0,0],[1,2],[2,4]],"y":[1,3,5]},approved=True)
             result["rank_failure"]=bad.status
@@ -50,6 +53,8 @@ def exercise(lab,id,approved=False):
         result={"tolerance":comparison.compare_artifacts(lab,p,a.id,b.id,ComparisonPolicy(atol=.0002,rtol=.0001)).outcome,
                 "tight":comparison.compare_artifacts(lab,p,a.id,b.id,ComparisonPolicy(atol=0.,rtol=.00001)).outcome,
                 "unit":comparison.compare_artifacts(lab,p,b.id,c.id).outcome}
+        residual=activities.run(lab,p,"residuals",{"candidate":[1.0001,9.999],"reference":[1.,10.]},approved=True)
+        if residual.status!="completed":raise ValueError("residual fixture failed: "+str(residual.warnings))
     elif id=="EX09":
         research.observe(lab,p,{"id":"obs","protocol":pr,"logical_unit":"synthetic1","value":1})
         r=lab.save_protocol(p,pr,"Amended synthetic question",atol=.01,frozen=True)
@@ -78,12 +83,20 @@ def exercise(lab,id,approved=False):
         d={"namespace":"synthetic","id":"declared","version":"1","input_schemas":["array/v1"],"output_schemas":["scalar/v1"]}
         capabilities.register(lab,p,canonical(d));capabilities.register(lab,p,canonical({**d,"documentation":"inert:conflict"}))
         result={"entries":capabilities.catalog(lab,p)}
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);fixture=root/"standalone.json";fixture.write_bytes(canonical({**d,"id":"available"}))
+            first=capabilities.discover(lab,p,root)
+            fixture.unlink();second=capabilities.discover(lab,p,root)
+            result["availability"]=[r["state"] for r in capabilities.catalog(lab,p,second["discovery"]) if r["descriptor"]["id"]=="available"]
     elif id=="EX16":
         a=artifact(b"one",tags=["calibration"]);b=artifact(b"two",tags=["calibration"])
         result={"collection":catalog.collection(lab,p,"Pinned",[a.id,b.id]),"search":catalog.search(lab,p,tag="calibration")}
     elif id=="EX17":
         plot=reports.plot_series(lab,p,[0,1,2,3,4],[1,3,5,7,9],"s","m","Synthetic calibration")
-        result=reports.build(lab,p,"Calibration report",[{"kind":"figure","ref":plot.id},{"kind":"limitations","text":e["limitations"]}])
+        a=artifact(b"x,y\n0,1\n1,3\n2,5\n","calibration.csv","csv",extension={"table_spec":{"columns":[{"name":"x","kind":"int64"},{"name":"y","kind":"int64"}]}})
+        research.observe(lab,p,{"id":"calibration_obs","protocol":pr,"logical_unit":"synthetic_series","value":2,"artifact":a.id})
+        c=research.add_claim(lab,p,{"id":"calibration_claim","protocol":pr,"statement":"Synthetic series has slope 2 by construction","links":[{"target":"calibration_obs","relation":"supports"}]})
+        result=reports.build(lab,p,"Calibration report",[{"kind":"figure","ref":plot.id},{"kind":"table","ref":a.id},{"kind":"claim","ref":c.id},{"kind":"limitations","text":e["limitations"]}])
     elif id=="EX18":
         a=artifact(b"abc")
         with tempfile.TemporaryDirectory() as td:

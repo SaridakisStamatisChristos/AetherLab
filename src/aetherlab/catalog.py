@@ -31,7 +31,13 @@ def collection(lab,project,title,ids,mode="pinned"):
 
 def _tokens(s): return set(re.findall(r"\w+",s.casefold(),flags=re.UNICODE))
 
-def search(lab,project,query="",tag=None,kind=None,license=None,after="",limit=50,snapshot=None):
+def search(lab,project,query="",tag=None,kind=None,license=None,after="",limit=50,snapshot=None,status=None,imported_from=None,imported_to=None):
+    if status not in (None,"present_unchecked","missing"):raise ValueError("unsupported catalog status")
+    for value in (imported_from,imported_to):
+        if value is not None:
+            from datetime import date
+            if not isinstance(value,str) or date.fromisoformat(value).isoformat()!=value:raise ValueError("date must be YYYY-MM-DD")
+    if imported_from and imported_to and imported_from>imported_to:raise ValueError("invalid date range")
     if len(query)>4096 or not 1<=limit<=200: raise ValueError("query bounds")
     lab.project(project)
     q=_tokens(query); results=[]
@@ -39,12 +45,25 @@ def search(lab,project,query="",tag=None,kind=None,license=None,after="",limit=5
     maximum=lab.db.execute("SELECT coalesce(max(rowid),0) FROM artifacts WHERE project=?",(project,)).fetchone()[0]
     if snapshot is None:snapshot=maximum
     if type(snapshot) is not int or not 0<=snapshot<=maximum:raise ValueError("invalid catalog snapshot")
+    dates={}
+    if imported_from or imported_to:
+        for row in lab.db.execute("SELECT artifact,body FROM receipts WHERE project=?",(project,)):
+            d=loads(row[1])["imported_at"][:10]
+            if (not imported_from or d>=imported_from) and (not imported_to or d<=imported_to):dates[row[0]]=True
     for row in lab.db.execute("SELECT id,body FROM artifacts WHERE project=? AND id>? AND rowid<=? ORDER BY id",(project,after,snapshot)):
         art=ArtifactVersion.model_validate(loads(row[1])); m=art.metadata
         if tag is not None and tag not in m.tags: continue
         if kind is not None and kind!=art.ref.format: continue
         if license is not None and license!=m.license: continue
-        text=" ".join([m.title,m.description,*m.tags])
+        if (imported_from or imported_to) and art.id not in dates:continue
+        if status is not None:
+            path=lab.blobs/art.ref.raw_digest
+            present=path.is_file() and not path.is_symlink()
+            if present!=(status=="present_unchecked"):continue
+        # Only explicitly supplied bounded preview text is searchable, never raw datasets.
+        excerpt=m.extension.get("search_preview","")
+        if not isinstance(excerpt,str):excerpt=""
+        text=" ".join([m.title,m.description,*m.tags,excerpt[:8192]])
         if exact:
             if query not in (art.id,art.ref.raw_digest):continue
         elif not q.issubset(_tokens(text)):continue

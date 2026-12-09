@@ -43,6 +43,8 @@ def main():
         cmd([py,"-m","pip","check"],cwd=root,env=env)
         inventory=json.loads(cmd([py,"-m","pip","list","--format=json"],cwd=root,env=env,capture=True))
         (OUT/"dependencies.json").write_text(json.dumps(inventory,indent=2),encoding="utf-8")
+        licenses=json.loads(cmd([py,ROOT/"scripts"/"license_inventory.py"],cwd=root,env=env,capture=True))
+        (OUT/"licenses.json").write_text(json.dumps(licenses,indent=2),encoding="utf-8")
         cmd([py,"-m","playwright","install",*(["--with-deps"] if os.name!="nt" else []),"chromium"],cwd=root,env=env)
         env.update(PYTHONPATH=str(ROOT/"scripts"/"offline_guard"),AETHERLAB_OFFLINE="1",AETHERLAB_BROWSER="1",AETHERLAB_ASSETS=str(OUT),OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1")
         location=cmd([py,"-c","import aetherlab,sys,pathlib,socket; p=pathlib.Path(aetherlab.__file__).resolve(); assert p.is_relative_to(pathlib.Path(sys.prefix).resolve()), (str(p), str(pathlib.Path(sys.prefix).resolve())); print(p); exec('try:\\n socket.getaddrinfo(\\\"example.invalid\\\",80)\\nexcept OSError as e:\\n assert \\\"qualification guard\\\" in str(e)\\nelse:\\n raise AssertionError(\\\"guard absent\\\")')"],cwd=root,env=env,capture=True).strip()
@@ -55,7 +57,7 @@ def main():
         # Compare actual CLI project serialization with installed SDK.
         sdk=json.loads(cmd([py,"-c","import sys; from aetherlab import Workspace; w=Workspace.open(sys.argv[1]); print(w.project(sys.argv[2]).model_dump_json()); w.close()",workspace,p["id"]],cwd=root,env=env,capture=True))
         assert sdk==p
-        result={"sha":os.environ.get("GITHUB_SHA"),"platform":platform.platform(),"python":sys.version,"wheel":wheel.name,"wheel_sha256":wheel_hash,"installed_location":location,"doctor":doctor,"dependencies":inventory,"cli_sdk_parity":True,"offline_guard":"Python loopback-only sockets and browser interception; no OS sandbox","test_status":"running"}
+        result={"sha":os.environ.get("GITHUB_SHA"),"platform":platform.platform(),"python":sys.version,"wheel":wheel.name,"wheel_sha256":wheel_hash,"installed_location":location,"doctor":doctor,"dependencies":inventory,"license_inventory":licenses,"cli_sdk_parity":True,"offline_guard":"Python loopback-only sockets and browser interception; no OS sandbox","test_status":"running"}
         try:
             cmd([py,"-m","pytest","-q","-s","--import-mode=importlib",ROOT/"tests","--junitxml",OUT/"junit.xml"],cwd=root,env=env)
             result["test_status"]="pass"

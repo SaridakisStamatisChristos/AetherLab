@@ -10,7 +10,7 @@ def _payload(path):
 def add_commands(sp):
     p=sp.add_parser("call",help="Call a named shared service operation with a JSON argument file")
     p.add_argument("operation");p.add_argument("args_file")
-    p=sp.add_parser("search");p.add_argument("project");p.add_argument("query",nargs="?",default="");p.add_argument("--tag");p.add_argument("--kind");p.add_argument("--after",default="");p.add_argument("--limit",type=int,default=50)
+    p=sp.add_parser("search");p.add_argument("project");p.add_argument("query",nargs="?",default="");p.add_argument("--tag");p.add_argument("--kind");p.add_argument("--after",default="");p.add_argument("--limit",type=int,default=50);p.add_argument("--license");p.add_argument("--status",choices=["present_unchecked","missing"]);p.add_argument("--imported-from");p.add_argument("--imported-to");p.add_argument("--snapshot",type=int)
     p=sp.add_parser("preview");p.add_argument("project");p.add_argument("id");p.add_argument("--limit",type=int,default=100);p.add_argument("--table-spec")
     p=sp.add_parser("activity").add_subparsers(dest="action",required=True)
     p.add_parser("list")
@@ -51,7 +51,7 @@ def standalone(a):
 def execute(lab,a):
     s=Service(lab)
     if a.command=="call":return s.dispatch(a.operation,_payload(a.args_file))
-    if a.command=="search":return s.dispatch("search",dict(project=a.project,query=a.query,tag=a.tag,kind=a.kind,after=a.after,limit=a.limit))
+    if a.command=="search":return s.dispatch("search",dict(project=a.project,query=a.query,tag=a.tag,kind=a.kind,after=a.after,limit=a.limit,license=a.license,status=a.status,imported_from=a.imported_from,imported_to=a.imported_to,snapshot=a.snapshot))
     if a.command=="preview":
         return s.dispatch("preview",dict(project=a.project,id=a.id,limit=a.limit,table_spec=_payload(a.table_spec) if a.table_spec else None))
     if a.command=="activity":

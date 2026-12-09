@@ -1,3 +1,7 @@
-# Schemas
+# Neutral schema version 1
 
-Version 1 canonical JSON. Pydantic strict models reject unknown top-level fields. Artifact semantic digest hashes canonical reference including raw digest, metadata digest, declared schema and format. Unknown units are null, not dimensionless.
+Strict Pydantic contracts and canonical JSON use UTF-8, sorted keys, exact integer encoding, preserved signed zero, no duplicate keys or nonfinite numbers. Metadata is limited to 2 MiB; project snapshot uses its own explicit bounded 64 MiB container. Unknown semantic fields are rejected, with bounded designated extension metadata. For user-supplied authorship, variable definitions, time basis, method version and citation identifiers, use extension keys `authors`, `variables`, `time_basis`, `method_version`, `citations`. An unknown license is null, not permission to redistribute. `search_preview` is optional deliberately selected text (only first 8192 codepoints searched), not automatic raw dataset indexing.
+
+Artifact semantic identity is SHA256(canonical ArtifactRef); metadata hash is independent. See [exchange](EXCHANGE.md) for neutral manifest exports. Project revision checkpoints pin exact research record IDs and digests. Source and imported evidence labels remain independent of bytes and user interpretation.
+
+Search is a deterministic bounded authority scan with exact ID/hash matching, Unicode casefolded word tokens, format/tag/license/date and file-presence facets, stable artifact insertion snapshot cursor and no blob reads for normal queries. File-presence status is not verified integrity. FTS5 availability is reported but this build does not use a secondary FTS index; no stale index or index rebuild is claimed. Date and filesystem-presence filters reflect current receipts/files, not a historical snapshot of those mutable observations. Use explicit verification to check bytes.
