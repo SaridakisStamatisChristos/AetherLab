@@ -40,13 +40,17 @@ def main(argv=None):
         q=ar.add_parser(name);q.add_argument("project");q.add_argument("id")
     q=sp.add_parser("protocol");q.add_argument("project");q.add_argument("--expected",required=True);q.add_argument("--question",required=True);q.add_argument("--freeze",action="store_true")
     q=sp.add_parser("diagnostic");q.add_argument("project")
-    from .commands import add_commands, execute
+    from .commands import add_commands, execute, standalone
     add_commands(sp)
     args=list(sys.argv[1:] if argv is None else argv)
     if "--json" in args: args.remove("--json");args.insert(0,"--json")
+    if "--workspace" in args:
+        i=args.index("--workspace")
+        if i+1<len(args):args=["--workspace",args[i+1]]+args[:i]+args[i+2:]
     a=p.parse_args(args)
     try:
         if a.command=="doctor": result=doctor()
+        elif (standalone_result:=standalone(a)) is not None: result=standalone_result
         else:
             with Workspace.open(a.workspace) as lab:
                 if a.command=="workspace": result={"initialized":True} if a.action=="init" else lab.recovery()
@@ -68,7 +72,7 @@ def main(argv=None):
                 else: result=execute(lab,a)
         if hasattr(result,"model_dump"): result=result.model_dump(mode="json")
         print(json.dumps(result,ensure_ascii=True,allow_nan=False))
-        return 2 if isinstance(result,dict) and (result.get("integrity") in ("missing","corrupt") or result.get("status") in ("failed","invalid","integrity_error","unsupported","cancelled","interrupted")) else 0
+        return 2 if isinstance(result,dict) and (result.get("integrity") in ("missing","corrupt") or result.get("status") in ("failed","invalid","integrity_error","unsupported","cancelled","interrupted","corrupt_or_unsupported")) else 0
     except (ValueError,KeyError,OSError,sqlite3.Error) as exc:
         print(json.dumps({"error":type(exc).__name__,"detail":str(exc)}),file=sys.stderr)
         return 2

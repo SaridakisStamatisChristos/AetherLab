@@ -26,7 +26,7 @@ class Workspace:
         self.lock=(self.path/"writer.lock").open("a+b")
         try:
             self._lock()
-            self.db=sqlite3.connect(self.path/"catalog.sqlite",isolation_level=None,timeout=5)
+            self.db=sqlite3.connect(self.path/"catalog.sqlite",isolation_level=None,timeout=5,check_same_thread=False)
             self.db.row_factory=sqlite3.Row
             self.db.execute("PRAGMA foreign_keys=ON")
             version=self.db.execute("PRAGMA user_version").fetchone()[0]
