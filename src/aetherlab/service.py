@@ -32,6 +32,11 @@ class Service:
         if not isinstance(project,str):raise ValueError("project id required")
         lab.project(project)
         if operation=="project":return dumped(lab.project(project))
+        if operation=="project_checkpoint":return dumped(lab.checkpoint_project(project,a["expected_revision"]))
+        if operation=="project_revisions":return [loads(r[0]) for r in lab.db.execute("SELECT body FROM revisions WHERE project=? ORDER BY rowid",(project,))]
+        if operation=="manifest":
+            from .exchange import manifest
+            return manifest(lab,project,**a)
         if operation=="artifacts":return models(lab.list_artifacts(project))
         if operation=="artifact":return dumped(lab.artifact(project,a["id"]))
         if operation=="receipts":return [loads(r[0]) for r in lab.db.execute("SELECT body FROM receipts WHERE project=? AND artifact=? ORDER BY id",(project,a["id"]))]
@@ -61,6 +66,7 @@ class Service:
         if operation=="claim_findings":return research.claim_findings(lab,project,a["id"])
         if operation=="claim_transition":return research.transition_claim(lab,project,**a)
         if operation=="claim_status":return research.claim_status(lab,project,a["id"])
+        if operation=="review_queue":return research.review_queue(lab,project)
         if operation=="review":return research.review_claim(lab,project,**a)
         if operation=="activity_list":return activities.REGISTRY
         if operation=="activity_run":return dumped(activities.run(lab,project,**a))

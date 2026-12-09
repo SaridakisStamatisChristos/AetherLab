@@ -48,7 +48,12 @@ async function projects(select){
   for(const p of ps)$("projects").append(option(p.id,p.title+(p.archived?" (archived)":"")));
   if(select)project=select;else if(!ps.some(p=>p.id===project))project=ps[0]?.id||"";
   $("projects").value=project;
-  if(project){const p=await call("project");revision=p.revision;$("active-title").textContent=p.title;$("project-meta").textContent="Revision "+revision;$("rename-title").value=p.title;$("archive-project").checked=p.archived;await refresh();}
+  if(project){const p=await call("project");revision=p.revision;$("active-title").textContent=p.title;$("project-meta").textContent="Revision "+revision;$("rename-title").value=p.title;$("archive-project").checked=p.archived;await revisionOptions();await refresh();}
+}
+async function revisionOptions(){
+  const rs=await call("project_revisions");
+  for(const id of ["revision-before","revision-after"]){$(id).replaceChildren(...rs.map(r=>option(r.id,r.title+" · "+r.id.slice(0,8))));}
+  $("revision-before").value=rs[0]?.id||"";$("revision-after").value=rs.at(-1)?.id||"";
 }
 async function catalog(after=""){
   const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,after,limit:30,snapshot:after?catalogSnapshot:null});
@@ -84,7 +89,7 @@ async function graph(){
   out.append(svg);if(data.nodes.length>80){const p=document.createElement("p");p.textContent="Graph preview limited to 80 nodes; table shows all returned records.";out.append(p);}
   table($("graph-table"),["Node ID","Type","Label","Outgoing edges"],data.nodes.map(n=>({id:n.id,cells:[n.id,n.kind,n.label,data.edges.filter(e=>e.source===n.id).map(e=>e.relation+" → "+e.target).join("\n")]})),async id=>{$("lineage-id").value=id;});
 }
-async function claims(){show("claims-output",{claims:await call("records",{kind:"claim"}),reviews:await call("records",{kind:"review"})});}
+async function claims(){show("claims-output",{claims:await call("records",{kind:"claim"}),reviews:await call("records",{kind:"review"})});show("review-queue",await call("review_queue"));}
 async function runs(){show("runs-output",{observed_or_imported:await call("records",{kind:"run"}),external:await call("records",{kind:"external_run"})});}
 async function caps(){show("capability-output",await call("capabilities"));}
 async function refresh(){if(!project)return;if(active==="artifacts")await catalog();else if(active==="protocol")await protocols();else if(active==="provenance")await graph();else if(active==="claims"){await protocols();await claims();}else if(active==="activities")await runs();else if(active==="capabilities")await caps();else if(active==="gallery")await gallery();}
@@ -94,6 +99,13 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 document.querySelector('nav button[data-tab="artifacts"]').classList.add("active");
 $("projects").addEventListener("change",()=>perform(async()=>{project=value("projects");await projects(project);}));
 form("new-project",async()=>{const p=await api("project_new",{title:value("project-title")});$("project-title").value="";await projects(p.id);});
+click("checkpoint-project",async()=>{await call("project_checkpoint",{expected_revision:revision});await projects(project);});
+click("diff-project",async()=>show("project-diff",await call("revision_diff",{before:value("revision-before"),after:value("revision-after")})));
+async function manifestDownload(kind,id=""){const r=await request("/api/manifest?"+new URLSearchParams({project,kind,id}));download(await r.blob(),kind+"-manifest.json");}
+click("artifact-manifest",()=>manifestDownload("artifact",value("artifact-id")));
+click("claim-manifest",()=>manifestDownload("claim",value("claim-id")));
+click("run-manifest",()=>manifestDownload("run",value("rerun-id")));
+click("project-manifest",()=>manifestDownload("project"));
 form("edit-project",async()=>{await api("project_edit",{id:project,expected_revision:revision,title:value("rename-title"),archived:$("archive-project").checked});await projects(project);});
 form("upload",async()=>{const f=$("artifact-file").files[0];if(!f)throw Error("Select file");const r=await request("/api/upload?"+new URLSearchParams({project,name:f.name,format:value("artifact-format"),schema:value("artifact-schema")}),{method:"POST",body:f});const a=await r.json();$("artifact-id").value=a.id;await catalog();await inspect();});
 form("search",()=>catalog());click("next-page",()=>catalog(cursor||""));

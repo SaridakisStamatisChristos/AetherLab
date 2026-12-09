@@ -72,7 +72,10 @@ def main(argv=None):
                     id=uid(); result={"id":id,"activity":"diagnostic","status":"completed","evidence":"observed","output":art.id,"created_at":now()}
                     lab.put_record(a.project,"diagnostic",id,result)
                 else: result=execute(lab,a)
-        if hasattr(result,"model_dump"): result=result.model_dump(mode="json")
+        if hasattr(result,"model_dump"):
+            record=result
+            result=record.model_dump(mode="json")
+            if hasattr(record,"id"):result["id"]=record.id
         print(json.dumps(result,ensure_ascii=True,allow_nan=False))
         return 2 if isinstance(result,dict) and (result.get("integrity") in ("missing","corrupt") or result.get("status") in ("failed","invalid","integrity_error","unsupported","cancelled","interrupted","corrupt_or_unsupported")) else 0
     except (ValueError,KeyError,OSError,sqlite3.Error) as exc:

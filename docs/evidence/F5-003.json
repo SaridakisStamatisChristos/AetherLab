@@ -1,0 +1,670 @@
+{
+  "revision": "cd7f6c2036cf8fb9ab125bdd35a4cc2c07393e1d",
+  "run": 48260719738,
+  "jobs": {
+    "qualify (windows-latest, 3.11)": {
+      "id": 148153602432,
+      "conclusion": "success",
+      "qualification": {
+        "sha": "cd7f6c2036cf8fb9ab125bdd35a4cc2c07393e1d",
+        "platform": "Windows-10-10.0.26100-SP0",
+        "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "wheel": "aetherlab-0.1.0-py3-none-any.whl",
+        "wheel_sha256": "e626f85b443eac99f45b7e44a233782c57ab3d7d73106b3cf14edc4d92666a0b",
+        "installed_location": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\AetherLab native Ω j2dxgh6w\\venv\\Lib\\site-packages\\aetherlab\\__init__.py",
+        "doctor": {
+          "python": "3.11.9",
+          "platform": "Windows-10-10.0.26100-SP0",
+          "dependencies": {
+            "pydantic": "2.14.4",
+            "numpy": "2.4.6",
+            "scipy": "1.17.1",
+            "pyarrow": "23.0.1",
+            "matplotlib": "3.11.2",
+            "pillow": "12.3.0"
+          },
+          "supported_python": true,
+          "fts5": true,
+          "network_required": false,
+          "external_adapters": false,
+          "schemas": [
+            "opaque/v1",
+            "scalar/v1",
+            "table/v1",
+            "array/v1",
+            "artifact-ref/v1",
+            "research-run/v1",
+            "project-exchange/v1"
+          ],
+          "worker_limits": {
+            "concurrent": 1,
+            "timeout_seconds": 60,
+            "native_threads": 1
+          }
+        },
+        "dependencies": [
+          {
+            "name": "aetherlab",
+            "version": "0.1.0"
+          },
+          {
+            "name": "annotated-types",
+            "version": "0.8.0"
+          },
+          {
+            "name": "colorama",
+            "version": "0.4.6"
+          },
+          {
+            "name": "contourpy",
+            "version": "1.3.3"
+          },
+          {
+            "name": "cycler",
+            "version": "0.12.1"
+          },
+          {
+            "name": "fonttools",
+            "version": "4.69.1"
+          },
+          {
+            "name": "greenlet",
+            "version": "3.5.6"
+          },
+          {
+            "name": "iniconfig",
+            "version": "2.3.1"
+          },
+          {
+            "name": "kiwisolver",
+            "version": "1.5.1"
+          },
+          {
+            "name": "matplotlib",
+            "version": "3.11.2"
+          },
+          {
+            "name": "numpy",
+            "version": "2.4.6"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "pillow",
+            "version": "12.3.0"
+          },
+          {
+            "name": "pip",
+            "version": "24.0"
+          },
+          {
+            "name": "playwright",
+            "version": "1.65.3"
+          },
+          {
+            "name": "pluggy",
+            "version": "1.7.0"
+          },
+          {
+            "name": "pyarrow",
+            "version": "23.0.1"
+          },
+          {
+            "name": "pydantic",
+            "version": "2.14.4"
+          },
+          {
+            "name": "pydantic_core",
+            "version": "2.50.5"
+          },
+          {
+            "name": "Pygments",
+            "version": "2.21.0"
+          },
+          {
+            "name": "pyparsing",
+            "version": "3.3.3"
+          },
+          {
+            "name": "pytest",
+            "version": "9.2.0"
+          },
+          {
+            "name": "python-dateutil",
+            "version": "4.0.0"
+          },
+          {
+            "name": "scipy",
+            "version": "1.17.1"
+          },
+          {
+            "name": "setuptools",
+            "version": "65.5.0"
+          },
+          {
+            "name": "threadpoolctl",
+            "version": "3.8.0"
+          },
+          {
+            "name": "typing_extensions",
+            "version": "4.16.0"
+          },
+          {
+            "name": "typing-inspection",
+            "version": "0.4.5"
+          },
+          {
+            "name": "tzdata",
+            "version": "2026.6"
+          }
+        ],
+        "cli_sdk_parity": true,
+        "offline_guard": "Python loopback-only sockets and browser interception; no OS sandbox",
+        "test_status": "pass"
+      },
+      "test_summary": [
+        "2026-12-09T08:27:49.8909426Z 55 passed in 35.33s\r"
+      ],
+      "artifact_sha256": [
+        "2026-12-09T08:27:55.6708856Z SHA256 digest of uploaded artifact zip is cd28d6a666f9b97e579541675921bd77c80265ee7ba92d773519b12eb41b3b01\r"
+      ],
+      "asset": "e3be3484131e967707af029c9302a1f16f2a12d87a96b3daf59eb808630a4ce2"
+    },
+    "qualify (ubuntu-latest, 3.12)": {
+      "id": 148153602828,
+      "conclusion": "success",
+      "qualification": {
+        "sha": "cd7f6c2036cf8fb9ab125bdd35a4cc2c07393e1d",
+        "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+        "python": "3.12.16 (main, Oct 26 2026, 02:48:44) [GCC 15.2.0]",
+        "wheel": "aetherlab-0.1.0-py3-none-any.whl",
+        "wheel_sha256": "88b07f2201d498af6d86f5f7e77731d5a485e3538731b92180bb28c3ea31dd97",
+        "installed_location": "/tmp/AetherLab native Ω 3uotdrff/venv/lib/python3.12/site-packages/aetherlab/__init__.py",
+        "doctor": {
+          "python": "3.12.16",
+          "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+          "dependencies": {
+            "pydantic": "2.14.4",
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "pyarrow": "23.0.1",
+            "matplotlib": "3.11.2",
+            "pillow": "12.3.0"
+          },
+          "supported_python": true,
+          "fts5": true,
+          "network_required": false,
+          "external_adapters": false,
+          "schemas": [
+            "opaque/v1",
+            "scalar/v1",
+            "table/v1",
+            "array/v1",
+            "artifact-ref/v1",
+            "research-run/v1",
+            "project-exchange/v1"
+          ],
+          "worker_limits": {
+            "concurrent": 1,
+            "timeout_seconds": 60,
+            "native_threads": 1
+          }
+        },
+        "dependencies": [
+          {
+            "name": "aetherlab",
+            "version": "0.1.0"
+          },
+          {
+            "name": "annotated-types",
+            "version": "0.8.0"
+          },
+          {
+            "name": "contourpy",
+            "version": "1.4.0"
+          },
+          {
+            "name": "cycler",
+            "version": "0.12.1"
+          },
+          {
+            "name": "fonttools",
+            "version": "4.69.1"
+          },
+          {
+            "name": "greenlet",
+            "version": "3.5.6"
+          },
+          {
+            "name": "iniconfig",
+            "version": "2.3.1"
+          },
+          {
+            "name": "kiwisolver",
+            "version": "1.5.1"
+          },
+          {
+            "name": "matplotlib",
+            "version": "3.11.2"
+          },
+          {
+            "name": "numpy",
+            "version": "2.5.5"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "pillow",
+            "version": "12.3.0"
+          },
+          {
+            "name": "pip",
+            "version": "25.0.1"
+          },
+          {
+            "name": "playwright",
+            "version": "1.65.3"
+          },
+          {
+            "name": "pluggy",
+            "version": "1.7.0"
+          },
+          {
+            "name": "pyarrow",
+            "version": "23.0.1"
+          },
+          {
+            "name": "pydantic",
+            "version": "2.14.4"
+          },
+          {
+            "name": "pydantic_core",
+            "version": "2.50.5"
+          },
+          {
+            "name": "Pygments",
+            "version": "2.21.0"
+          },
+          {
+            "name": "pyparsing",
+            "version": "3.3.3"
+          },
+          {
+            "name": "pytest",
+            "version": "9.2.0"
+          },
+          {
+            "name": "python-dateutil",
+            "version": "4.0.0"
+          },
+          {
+            "name": "scipy",
+            "version": "1.18.1"
+          },
+          {
+            "name": "threadpoolctl",
+            "version": "3.8.0"
+          },
+          {
+            "name": "typing_extensions",
+            "version": "4.16.0"
+          },
+          {
+            "name": "typing-inspection",
+            "version": "0.4.5"
+          },
+          {
+            "name": "tzdata",
+            "version": "2026.6"
+          }
+        ],
+        "cli_sdk_parity": true,
+        "offline_guard": "Python loopback-only sockets and browser interception; no OS sandbox",
+        "test_status": "pass"
+      },
+      "test_summary": [
+        "2026-12-09T08:26:41.2252286Z 55 passed in 15.01s"
+      ],
+      "artifact_sha256": [
+        "2026-12-09T08:26:43.2042650Z SHA256 digest of uploaded artifact zip is e7521a35d05ea0bac5ce79d3030bf18256cd0aa42c11ac6c00e1b57d6cd896bd"
+      ],
+      "asset": "541504fcbdacb53125b4d25cd5f1c46c35a276901a56e238d222597e8d57a9fc"
+    },
+    "qualify (ubuntu-latest, 3.11)": {
+      "id": 148153602914,
+      "conclusion": "success",
+      "qualification": {
+        "sha": "cd7f6c2036cf8fb9ab125bdd35a4cc2c07393e1d",
+        "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
+        "python": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+        "wheel": "aetherlab-0.1.0-py3-none-any.whl",
+        "wheel_sha256": "efa33e190074b039f0a5cf7b0be7cbddecf3587e7f4c97bc96f37d5c00fa6afb",
+        "installed_location": "/tmp/AetherLab native Ω uzrrvfuh/venv/lib/python3.11/site-packages/aetherlab/__init__.py",
+        "doctor": {
+          "python": "3.11.18",
+          "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
+          "dependencies": {
+            "pydantic": "2.14.4",
+            "numpy": "2.4.6",
+            "scipy": "1.17.1",
+            "pyarrow": "23.0.1",
+            "matplotlib": "3.11.2",
+            "pillow": "12.3.0"
+          },
+          "supported_python": true,
+          "fts5": true,
+          "network_required": false,
+          "external_adapters": false,
+          "schemas": [
+            "opaque/v1",
+            "scalar/v1",
+            "table/v1",
+            "array/v1",
+            "artifact-ref/v1",
+            "research-run/v1",
+            "project-exchange/v1"
+          ],
+          "worker_limits": {
+            "concurrent": 1,
+            "timeout_seconds": 60,
+            "native_threads": 1
+          }
+        },
+        "dependencies": [
+          {
+            "name": "aetherlab",
+            "version": "0.1.0"
+          },
+          {
+            "name": "annotated-types",
+            "version": "0.8.0"
+          },
+          {
+            "name": "contourpy",
+            "version": "1.3.3"
+          },
+          {
+            "name": "cycler",
+            "version": "0.12.1"
+          },
+          {
+            "name": "fonttools",
+            "version": "4.69.1"
+          },
+          {
+            "name": "greenlet",
+            "version": "3.5.6"
+          },
+          {
+            "name": "iniconfig",
+            "version": "2.3.1"
+          },
+          {
+            "name": "kiwisolver",
+            "version": "1.5.1"
+          },
+          {
+            "name": "matplotlib",
+            "version": "3.11.2"
+          },
+          {
+            "name": "numpy",
+            "version": "2.4.6"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "pillow",
+            "version": "12.3.0"
+          },
+          {
+            "name": "pip",
+            "version": "24.0"
+          },
+          {
+            "name": "playwright",
+            "version": "1.65.3"
+          },
+          {
+            "name": "pluggy",
+            "version": "1.7.0"
+          },
+          {
+            "name": "pyarrow",
+            "version": "23.0.1"
+          },
+          {
+            "name": "pydantic",
+            "version": "2.14.4"
+          },
+          {
+            "name": "pydantic_core",
+            "version": "2.50.5"
+          },
+          {
+            "name": "Pygments",
+            "version": "2.21.0"
+          },
+          {
+            "name": "pyparsing",
+            "version": "3.3.3"
+          },
+          {
+            "name": "pytest",
+            "version": "9.2.0"
+          },
+          {
+            "name": "python-dateutil",
+            "version": "4.0.0"
+          },
+          {
+            "name": "scipy",
+            "version": "1.17.1"
+          },
+          {
+            "name": "setuptools",
+            "version": "79.0.1"
+          },
+          {
+            "name": "threadpoolctl",
+            "version": "3.8.0"
+          },
+          {
+            "name": "typing_extensions",
+            "version": "4.16.0"
+          },
+          {
+            "name": "typing-inspection",
+            "version": "0.4.5"
+          },
+          {
+            "name": "tzdata",
+            "version": "2026.6"
+          }
+        ],
+        "cli_sdk_parity": true,
+        "offline_guard": "Python loopback-only sockets and browser interception; no OS sandbox",
+        "test_status": "pass"
+      },
+      "test_summary": [
+        "2026-12-09T08:27:00.1422798Z 55 passed in 12.98s"
+      ],
+      "artifact_sha256": [
+        "2026-12-09T08:27:01.0246649Z SHA256 digest of uploaded artifact zip is d52a24aeb5bc5b20008bed0d6904b445e8285b096137797c18ac68224af5523a"
+      ],
+      "asset": "2247a2d55e83279fd8ab6522e82547b5241b54dc75c671afd838b3a100e8642e"
+    },
+    "qualify (windows-latest, 3.12)": {
+      "id": 148153603105,
+      "conclusion": "success",
+      "qualification": {
+        "sha": "cd7f6c2036cf8fb9ab125bdd35a4cc2c07393e1d",
+        "platform": "Windows-2025Server-10.0.26100-SP0",
+        "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "wheel": "aetherlab-0.1.0-py3-none-any.whl",
+        "wheel_sha256": "e79a0e05d6b2fa7dcaa1625b032a009fd0f64b0cf87904d3fe6e50ddcb53fe01",
+        "installed_location": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\AetherLab native Ω 5fog68qj\\venv\\Lib\\site-packages\\aetherlab\\__init__.py",
+        "doctor": {
+          "python": "3.12.10",
+          "platform": "Windows-2025Server-10.0.26100-SP0",
+          "dependencies": {
+            "pydantic": "2.14.4",
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "pyarrow": "23.0.1",
+            "matplotlib": "3.11.2",
+            "pillow": "12.3.0"
+          },
+          "supported_python": true,
+          "fts5": true,
+          "network_required": false,
+          "external_adapters": false,
+          "schemas": [
+            "opaque/v1",
+            "scalar/v1",
+            "table/v1",
+            "array/v1",
+            "artifact-ref/v1",
+            "research-run/v1",
+            "project-exchange/v1"
+          ],
+          "worker_limits": {
+            "concurrent": 1,
+            "timeout_seconds": 60,
+            "native_threads": 1
+          }
+        },
+        "dependencies": [
+          {
+            "name": "aetherlab",
+            "version": "0.1.0"
+          },
+          {
+            "name": "annotated-types",
+            "version": "0.8.0"
+          },
+          {
+            "name": "colorama",
+            "version": "0.4.6"
+          },
+          {
+            "name": "contourpy",
+            "version": "1.4.0"
+          },
+          {
+            "name": "cycler",
+            "version": "0.12.1"
+          },
+          {
+            "name": "fonttools",
+            "version": "4.69.1"
+          },
+          {
+            "name": "greenlet",
+            "version": "3.5.6"
+          },
+          {
+            "name": "iniconfig",
+            "version": "2.3.1"
+          },
+          {
+            "name": "kiwisolver",
+            "version": "1.5.1"
+          },
+          {
+            "name": "matplotlib",
+            "version": "3.11.2"
+          },
+          {
+            "name": "numpy",
+            "version": "2.5.5"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "pillow",
+            "version": "12.3.0"
+          },
+          {
+            "name": "pip",
+            "version": "25.0.1"
+          },
+          {
+            "name": "playwright",
+            "version": "1.65.3"
+          },
+          {
+            "name": "pluggy",
+            "version": "1.7.0"
+          },
+          {
+            "name": "pyarrow",
+            "version": "23.0.1"
+          },
+          {
+            "name": "pydantic",
+            "version": "2.14.4"
+          },
+          {
+            "name": "pydantic_core",
+            "version": "2.50.5"
+          },
+          {
+            "name": "Pygments",
+            "version": "2.21.0"
+          },
+          {
+            "name": "pyparsing",
+            "version": "3.3.3"
+          },
+          {
+            "name": "pytest",
+            "version": "9.2.0"
+          },
+          {
+            "name": "python-dateutil",
+            "version": "4.0.0"
+          },
+          {
+            "name": "scipy",
+            "version": "1.18.1"
+          },
+          {
+            "name": "threadpoolctl",
+            "version": "3.8.0"
+          },
+          {
+            "name": "typing_extensions",
+            "version": "4.16.0"
+          },
+          {
+            "name": "typing-inspection",
+            "version": "0.4.5"
+          },
+          {
+            "name": "tzdata",
+            "version": "2026.6"
+          }
+        ],
+        "cli_sdk_parity": true,
+        "offline_guard": "Python loopback-only sockets and browser interception; no OS sandbox",
+        "test_status": "pass"
+      },
+      "test_summary": [
+        "2026-12-09T08:27:34.8638747Z 55 passed in 29.94s\r"
+      ],
+      "artifact_sha256": [
+        "2026-12-09T08:27:39.6322296Z SHA256 digest of uploaded artifact zip is d6fbe719cfa50e850e74988cf74c21f2b3e94060101b063789767ebdc4c6454e\r"
+      ],
+      "asset": "a72d70c7779463474fc0ff33b49b277c86ddc2c62c3f2fa4cccf41e07fab4576"
+    }
+  }
+}

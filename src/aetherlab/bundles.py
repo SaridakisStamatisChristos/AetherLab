@@ -117,16 +117,16 @@ def snapshot(lab,project):
 def export(lab,project,destination):
     snap=snapshot(lab,project)
     with tempfile.TemporaryDirectory() as td:
-        root=Path(td);p=root/"project.json";p.write_bytes(canonical(snap))
+        root=Path(td);p=root/"project.json";p.write_bytes(canonical(snap,max_bytes=MAX_MEMBER))
         paths={"project.json":p}
         for art in lab.list_artifacts(project):
             if lab.verify_artifact(art.ref).integrity!="verified":raise ValueError("incomplete project: missing/corrupt artifact "+art.id)
             paths["blobs/"+art.ref.raw_digest]=lab.blobs/art.ref.raw_digest
         return _write_archive(destination,"project-exchange/v1",paths)
 
-KINDS={"diagnostic","metadata_revision","collection","node","observation","observation_receipt","deviation","attempt","run","external_run","external_run_receipt","claim","review","capability","capability_receipt","discovery","report","comparison","import_origin","source_run","rerun","normalization","claim_transition","external_import_failure"}
+KINDS={"diagnostic","metadata_revision","collection","node","observation","observation_receipt","deviation","attempt","run","external_run","external_run_receipt","claim","review","capability","capability_receipt","discovery","report","comparison","import_origin","source_run","rerun","normalization","claim_transition","external_import_failure","project_state"}
 def _validate_snapshot(root):
-    snap=loads((root/"project.json").read_bytes())
+    snap=loads((root/"project.json").read_bytes(),max_bytes=MAX_MEMBER)
     if not isinstance(snap,dict) or set(snap)!={"schema","project","revisions","protocols","protocol_head","artifacts","receipts","records","edges"} or snap["schema"]!="project-exchange/v1":raise ValueError("project schema")
     from .contracts import Project, Observation
     p=Project.model_validate(snap["project"])
@@ -191,6 +191,8 @@ def _validate_snapshot(root):
             if ob.protocol not in protos or (ob.artifact and ob.artifact not in arts):raise ValueError("observation source missing")
         if kind=="external_run":ActivityRun.model_validate(body["run"])
         if kind=="capability":CapabilityDescriptor.model_validate(body["descriptor"])
+        if kind=="project_state":
+            if r["id"] not in revs or any(ref not in arts for ref in body["artifacts"]) or any(ref not in protos for ref in body["protocols"]):raise ValueError("project state reference missing")
     for r in snap["records"]:
         body=r["body"];kind=r["kind"]
         if kind=="claim":
@@ -254,8 +256,9 @@ def import_bundle(lab,source):
             if snap["protocol_head"]:lab.db.execute("INSERT INTO protocol_heads VALUES (?,?)",(project,promap[snap["protocol_head"]]))
             for obj in snap["artifacts"]:
                 a=ArtifactVersion.model_validate(obj);lab.db.execute("INSERT INTO artifacts VALUES (?,?,?,?,?)",(project,a.id,a.ref.raw_digest,a.size,a.bytes()))
+            receiptmap={r["id"]:uid() for r in snap["receipts"]}
             for r in snap["receipts"]:
-                r=dict(r);r.update(id=uid(),project_id=project);lab.db.execute("INSERT INTO receipts VALUES (?,?,?,?)",(r["id"],project,r["artifact_id"],canonical(r)))
+                r=dict(r);r.update(id=receiptmap[r["id"]],project_id=project);lab.db.execute("INSERT INTO receipts VALUES (?,?,?,?)",(r["id"],project,r["artifact_id"],canonical(r)))
             for rec in snap["records"]:
                 b=mapped(rec["body"])
                 if rec["kind"] in ("run","attempt"):
@@ -263,9 +266,14 @@ def import_bundle(lab,source):
                     b["evidence"]="imported_unverified"
                 elif rec["kind"] in ("diagnostic","normalization","review","observation","claim_transition","rerun"):
                     b["imported_unverified"]=True
-                lab._put(project,rec["kind"],rec["id"],b)
+                record_id=rec["id"]
+                if rec["kind"]=="project_state":
+                    record_id=revmap[record_id];b["id"]=record_id
+                    b["protocols"]=[promap[i] for i in b["protocols"]]
+                    b["protocol_head"]=promap.get(b["protocol_head"])
+                lab._put(project,rec["kind"],record_id,b)
             for e in snap["edges"]:
                 e=dict(e);e["evidence"]="imported_unverified"
                 lab.db.execute("INSERT INTO edges VALUES (?,?,?,?,?)",(project,e["source"],e["target"],e["relation"],canonical(e)))
-            lab._put(project,"import_origin",uid(),{"project":old["id"],"revision_map":revmap,"protocol_map":promap,"source_snapshot_digest":digest(canonical(snap)),"scientific_validity":"not_assessed"})
+            lab._put(project,"import_origin",uid(),{"project":old["id"],"revision_map":revmap,"protocol_map":promap,"receipt_map":receiptmap,"source_snapshot_digest":digest((root/"project.json").read_bytes()),"scientific_validity":"not_assessed"})
         return lab.project(project)

@@ -61,4 +61,23 @@ def revision_diff(lab,project,before,after):
         if not r:raise KeyError("project revision")
         return loads(r[0])
     a,b=read(before),read(after)
-    return {k:{"before":a[k],"after":b[k]} for k in ("title","archived") if a[k]!=b[k]}
+    out={k:{"before":a[k],"after":b[k]} for k in ("title","archived") if a[k]!=b[k]}
+    try:x,y=lab.record(project,"project_state",before),lab.record(project,"project_state",after)
+    except KeyError:
+        out["research_state"]={"status":"unavailable","reason":"historical revision predates explicit state capture"}
+        return out
+    def delta(old,new):
+        old,new=set(old),set(new)
+        return {"added":sorted(new-old),"removed":sorted(old-new)}
+    for k in ("artifacts","protocols","edges"):
+        d=delta(x[k],y[k])
+        if d["added"] or d["removed"]:out[k]=d
+    if x["protocol_head"]!=y["protocol_head"]:out["protocol_head"]={"before":x["protocol_head"],"after":y["protocol_head"]}
+    for kind in sorted(set(x["records"])|set(y["records"])):
+        old={r["id"]:r for r in x["records"].get(kind,[])}
+        new={r["id"]:r for r in y["records"].get(kind,[])}
+        d=delta(old,new)
+        changed=[{"id":i,"before":old[i],"after":new[i]} for i in sorted(old.keys()&new.keys()) if old[i]!=new[i]]
+        if d["added"] or d["removed"] or changed:
+            out.setdefault("records",{})[kind]={**d,"changed":changed,"added_records":[new[i] for i in d["added"]],"removed_records":[old[i] for i in d["removed"]]}
+    return out

@@ -138,6 +138,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200,data,{"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8"}[name]);return
         self._check(api=True)
         if u.path=="/api/job":self._json(200,self.server.job(q["id"][0]));return
+        if u.path=="/api/manifest":
+            from .exchange import payload
+            kind=q["kind"][0]
+            if kind not in ("artifact","run","claim","project"):raise ValueError("unknown manifest kind")
+            data=self._locked(lambda:payload(self.server.lab,q["project"][0],kind,q.get("id",[None])[0]))
+            self._send(200,data,"application/json",kind+"-manifest.json");return
         if u.path=="/api/download":
             project=q["project"][0];id=q["id"][0]
             data=self._locked(lambda:self.server.lab.read_artifact(project,id))

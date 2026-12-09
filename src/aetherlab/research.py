@@ -141,3 +141,19 @@ def claim_status(lab,project,id):
     if any(x.get("parent")==id for x in lab.records(project,"claim")):return "superseded"
     events=[x for x in lab.records(project,"claim_transition") if x["claim"]==id]+[x for x in lab.records(project,"review") if x["claim"]==id]
     return max(events,key=lambda x:(x["at"],x["id"]))["status"] if events else c.status
+
+def review_queue(lab,project):
+    """Review state is separate from scientific validity and historical source assertion."""
+    groups={"ready":[],"missing_or_corrupt":[],"superseded":[],"unverified":[],"withdrawn":[]}
+    for c in lab.records(project,"claim"):
+        id=c["id"];status=claim_status(lab,project,id);findings=claim_findings(lab,project,id)
+        reviews=[r for r in lab.records(project,"review") if r["claim"]==id]
+        imported=any(f.get("imported") for f in findings) or any(r.get("imported_unverified") for r in reviews)
+        item={"id":id,"statement":c["statement"],"status":status,"findings":findings,"imported_assertions":imported,"scientific_validity":"not_assessed","reviews":reviews}
+        if status=="withdrawn":group="withdrawn"
+        elif status=="superseded" or any(f.get("superseded") for f in findings):group="superseded"
+        elif any(f["integrity"]!="verified" for f in findings):group="missing_or_corrupt"
+        elif imported:group="unverified"
+        else:group="ready"
+        groups[group].append(item)
+    return groups

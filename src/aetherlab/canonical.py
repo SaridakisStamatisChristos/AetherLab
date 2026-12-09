@@ -28,10 +28,10 @@ def validate(v, depth=0):
         return
     raise ValueError("unsupported JSON value")
 
-def canonical(v):
+def canonical(v,max_bytes=MAX_JSON):
     validate(v)
     data=json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
-    if len(data)>MAX_JSON: raise ValueError("metadata limit")
+    if len(data)>max_bytes: raise ValueError("metadata limit")
     return data
 
 def _pairs(pairs):
@@ -41,7 +41,7 @@ def _pairs(pairs):
         out[k]=v
     return out
 
-def loads(data):
+def loads(data,max_bytes=MAX_JSON):
     if isinstance(data,str): data=data.encode("utf-8")
     if len(data)>MAX_JSON: raise ValueError("metadata limit")
     try:

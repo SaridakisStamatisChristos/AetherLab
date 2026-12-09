@@ -147,6 +147,7 @@ COMMIT;
             self.db.execute("INSERT INTO projects VALUES (?,?)",(id,rev_id))
             self.db.execute("INSERT INTO revisions VALUES (?,?,?)",(rev_id,id,rev.bytes()))
             self._audit("create_project",id)
+            self._capture_project_state(id,rev_id)
         return self.project(id)
 
     @serialized
@@ -158,7 +159,29 @@ COMMIT;
             self.db.execute("INSERT INTO revisions VALUES (?,?,?)",(rev.id,id,rev.bytes()))
             self.db.execute("UPDATE projects SET head=? WHERE id=?",(rev.id,id))
             self._audit("edit_project",id)
+            self._capture_project_state(id,rev.id)
         return self.project(id)
+
+    def _capture_project_state(self,project,revision):
+        """Freeze research-state references at an explicit project revision."""
+        head=self.db.execute("SELECT id FROM protocol_heads WHERE project=?",(project,)).fetchone()
+        kinds=("claim","observation","deviation","run","external_run","review","claim_transition","report","comparison","collection","metadata_revision")
+        records={k:[] for k in kinds}
+        for kind,id,body in self.db.execute("SELECT kind,id,body FROM records WHERE project=? ORDER BY kind,id",(project,)):
+            if kind not in records:continue
+            value=loads(body)
+            status=value.get("status")
+            if kind=="external_run":status=value.get("run",{}).get("status")
+            records[kind].append({"id":id,"digest":digest(body),"status":status})
+        refs=[r[0] for r in self.db.execute("SELECT id FROM artifacts WHERE project=? ORDER BY id",(project,))]
+        protocols=[r[0] for r in self.db.execute("SELECT id FROM protocols WHERE project=? ORDER BY id",(project,))]
+        edges=[digest(r[0]) for r in self.db.execute("SELECT body FROM edges WHERE project=? ORDER BY source,target,relation",(project,))]
+        self._put(project,"project_state",revision,{"id":revision,"artifacts":refs,"protocols":protocols,"protocol_head":head[0] if head else None,"records":records,"edges":edges})
+
+    @serialized
+    def checkpoint_project(self,project,expected_revision):
+        p=self.project(project)
+        return self.edit_project(project,expected_revision,p.title,p.archived)
 
     @serialized
     def save_protocol(self,project_id,expected_revision,question,**fields):

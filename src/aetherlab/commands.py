@@ -35,6 +35,8 @@ def add_commands(sp):
     p.add_parser("list")
     q=p.add_parser("load");q.add_argument("id")
     q=p.add_parser("exercise");q.add_argument("id");q.add_argument("--approve",action="store_true")
+    p=sp.add_parser("export",help="Export exact artifact bytes or a canonical neutral manifest")
+    p.add_argument("project");p.add_argument("kind",choices=["original","artifact","run","claim","project"]);p.add_argument("id");p.add_argument("path")
     p=sp.add_parser("serve");p.add_argument("--port",type=int,default=0)
 
 def standalone(a):
@@ -73,6 +75,9 @@ def execute(lab,a):
     if a.command=="gallery":
         from .gallery import load,exercise
         return load(lab,a.id) if a.action=="load" else exercise(lab,a.id,a.approve)
+    if a.command=="export":
+        from .exchange import export_file
+        return export_file(lab,a.project,a.kind,a.id,a.path)
     if a.command=="serve":
         from .workbench import serve
         serve(lab,a.port);return {"stopped":True}
