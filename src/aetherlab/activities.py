@@ -6,7 +6,7 @@ import platform
 import time
 from .canonical import canonical, loads
 from .contracts import ActivityRun, ScientificMetadata
-from .workspace import uid, now
+from .workspace import uid, now, serialized
 from .previews import numeric_array
 
 REGISTRY={
@@ -98,6 +98,7 @@ def _worker(conn,operation,parameters):
         conn.send(("failed",f"{type(exc).__name__}: {exc}"))
     finally: conn.close()
 
+@serialized
 def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,cancel=None):
     if approved is not True: raise ValueError("explicit approval required")
     if operation not in REGISTRY: raise ValueError("unsupported operation")
@@ -194,6 +195,7 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
         final=final_record();lab.put_record(project,"run",id,final.model_dump(mode="json"))
     return final
 
+@serialized
 def reconcile_interrupted(lab,project):
     """Call only while owning the workspace and no active reference worker."""
     completed={r["id"] for r in lab.records(project,"run")}
@@ -205,6 +207,7 @@ def reconcile_interrupted(lab,project):
             lab.put_record(project,"run",final.id,final.model_dump(mode="json"));ids.append(final.id)
     return ids
 
+@serialized
 def rerun(lab,project,id,approved=False,cancel=None):
     r=ActivityRun.model_validate(lab.record(project,"run",id))
     if r.evidence!="observed" or r.activity not in REGISTRY: raise ValueError("external rerun unsupported")

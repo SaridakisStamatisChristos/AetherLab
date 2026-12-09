@@ -7,8 +7,9 @@ import tempfile
 from pathlib import Path
 from .bundles import _write_archive,_read_archive
 from .canonical import loads
-from .workspace import Workspace
+from .workspace import Workspace,serialized
 
+@serialized
 def backup(lab,destination):
     with tempfile.TemporaryDirectory() as td:
         dbpath=Path(td)/"catalog.sqlite"

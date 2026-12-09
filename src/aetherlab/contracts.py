@@ -1,6 +1,6 @@
 from typing import Annotated, Literal, Any
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
-from .canonical import canonical, digest
+from .canonical import canonical, digest, loads
 
 Identifier=Annotated[str,StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$")]
 Hash=Annotated[str,StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -188,3 +188,18 @@ class AuditEvent(Record):
     action:Identifier
     target:Identifier
     created_at:str
+
+# Initial portable schema registry. There is deliberately no silent upgrade from
+# unknown formats; callers retain the original bytes until an explicit migration
+# is implemented and qualified.
+def _decode_v1(model,obj):
+    return model.model_validate(obj)
+
+SCHEMA_DECODERS={1:_decode_v1}
+
+def decode_record(model,data):
+    obj=loads(data)
+    if not isinstance(obj,dict):raise ValueError("record object required")
+    version=obj.get("schema_version",1)
+    if type(version) is not int or version not in SCHEMA_DECODERS:raise ValueError("unsupported record schema; original bytes unchanged")
+    return SCHEMA_DECODERS[version](model,obj)

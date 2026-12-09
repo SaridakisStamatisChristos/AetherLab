@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from .canonical import canonical, loads, digest
 from .contracts import (Limits, Project, ProjectRevision, ScientificMetadata,
-    ArtifactRef, ArtifactVersion, ImportReceipt, IntegrityFinding, ProtocolRevision)
+    ArtifactRef, ArtifactVersion, ImportReceipt, IntegrityFinding, ProtocolRevision, decode_record)
 
 def uid(): return uuid.uuid4().hex
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -38,7 +38,7 @@ class Workspace:
             self._lock()
             settings=self.path/"settings.json"
             if settings.exists():
-                with settings.open("rb") as f:self.limits=Limits.model_validate(loads(f.read(2*1024**2+1)))
+                with settings.open("rb") as f:self.limits=decode_record(Limits,f.read(2*1024**2+1))
                 if requested is not None and self.limits!=requested:raise ValueError("workspace settings conflict; existing limits preserved")
             else:
                 fd,temp=tempfile.mkstemp(dir=self.path)
@@ -201,7 +201,7 @@ COMMIT;
     def artifact(self,project_id,id):
         row=self.db.execute("SELECT body FROM artifacts WHERE project=? AND id=?",(project_id,id)).fetchone()
         if not row: raise KeyError("artifact not found")
-        return ArtifactVersion.model_validate(loads(row[0]))
+        return decode_record(ArtifactVersion,row[0])
 
     @serialized
     def list_artifacts(self,project_id):

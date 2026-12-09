@@ -11,17 +11,22 @@ import zipfile
 from pathlib import Path
 from .canonical import canonical, loads, digest
 from .contracts import ArtifactVersion, ProjectRevision, ProtocolRevision, ImportReceipt, ProvenanceEdge, ActivityRun, Claim
-from .workspace import uid, now, Workspace
+from .workspace import uid, now, Workspace, serialized
 
 MAX_TOTAL=512*1024**2
 MAX_ENTRIES=1000
 MAX_MEMBER=64*1024**2
 ALLOWED_NAME=re.compile(r"^(manifest\.json|project\.json|catalog\.sqlite|settings\.json|blobs/[0-9a-f]{64})$")
 
+class ArchiveIncomplete(ValueError):pass
+class ArchiveUnsupported(ValueError):pass
+
 def _hash_file(path):
     h=hashlib.sha256();n=0
     with Path(path).open("rb") as f:
-        while chunk:=f.read(1024*1024):h.update(chunk);n+=len(chunk)
+        while chunk:=f.read(1024*1024):
+            h.update(chunk);n+=len(chunk)
+            if n>MAX_MEMBER:raise ValueError("archive member limit")
     return {"sha256":h.hexdigest(),"size":n}
 
 def _write_archive(destination,kind,paths):
@@ -63,21 +68,25 @@ def _read_archive(source,stage,expected=None):
         for info in infos:
             name=info.filename
             mode=info.external_attr>>16
-            if name in names or not ALLOWED_NAME.fullmatch(name) or info.orig_filename!=name or stat.S_ISLNK(mode) or info.is_dir() or info.flag_bits&1:
+            if name in names or not ALLOWED_NAME.fullmatch(name) or info.orig_filename!=name or stat.S_IFMT(mode) not in (0,stat.S_IFREG) or info.is_dir() or info.flag_bits&1:
                 raise ValueError("unsafe or duplicate archive member")
-            if info.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED):raise ValueError("unsupported ZIP compression")
+            if info.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED):raise ArchiveUnsupported("unsupported ZIP compression")
             names.add(name);total+=info.file_size
             if info.file_size>MAX_MEMBER or total>MAX_TOTAL or (info.file_size and info.file_size>100*max(1,info.compress_size)):raise ValueError("ZIP expansion limit")
-        if "manifest.json" not in names:raise ValueError("manifest missing")
+        if "manifest.json" not in names:raise ArchiveIncomplete("manifest missing")
         with z.open("manifest.json") as f:manifest=loads(f.read(2*1024**2+1))
-        if not isinstance(manifest,dict) or set(manifest)!={"schema","files","complete"} or manifest["schema"] not in ("project-exchange/v1","workspace-backup/v1") or manifest["complete"] is not True:
-            raise ValueError("unsupported or incomplete manifest")
-        if expected and manifest["schema"]!=expected:raise ValueError("archive kind mismatch")
+        if not isinstance(manifest,dict) or set(manifest)!={"schema","files","complete"} or type(manifest["complete"]) is not bool:raise ValueError("malformed manifest")
+        if manifest["schema"] not in ("project-exchange/v1","workspace-backup/v1"):raise ArchiveUnsupported("unsupported archive schema")
+        if not manifest["complete"]:raise ArchiveIncomplete("manifest declares incomplete archive")
+        if expected and manifest["schema"]!=expected:raise ArchiveUnsupported("archive kind mismatch")
         files=manifest["files"]
-        if not isinstance(files,dict) or set(files)!=names-{"manifest.json"}:raise ValueError("manifest member set mismatch")
+        if not isinstance(files,dict):raise ValueError("invalid file list")
+        if set(files)-(names-{"manifest.json"}):raise ArchiveIncomplete("missing declared archive members")
+        if set(files)!=names-{"manifest.json"}:raise ValueError("unexpected archive members")
         expected_root="project.json" if manifest["schema"]=="project-exchange/v1" else "catalog.sqlite"
         other_root="catalog.sqlite" if expected_root=="project.json" else "project.json"
-        if expected_root not in files or other_root in files:raise ValueError("archive root mismatch")
+        if expected_root not in files:raise ArchiveIncomplete("archive root missing")
+        if other_root in files:raise ValueError("archive root mismatch")
         if manifest["schema"]=="project-exchange/v1" and "settings.json" in files:raise ValueError("unexpected settings")
         stage.mkdir(parents=True,exist_ok=True)
         for name,expected_file in sorted(files.items()):
@@ -101,9 +110,12 @@ def verify(source):
             manifest=_read_archive(source,Path(td))
             if manifest["schema"]=="project-exchange/v1":_validate_snapshot(Path(td))
             return {"status":"verified_integrity","scientific_validity":"not_assessed","manifest":manifest}
+    except ArchiveIncomplete as exc:return {"status":"incomplete","error":str(exc),"scientific_validity":"not_assessed"}
+    except ArchiveUnsupported as exc:return {"status":"unsupported","error":str(exc),"scientific_validity":"not_assessed"}
     except (ValueError,OSError,zipfile.BadZipFile,RuntimeError,TypeError,KeyError) as exc:
-        return {"status":"corrupt_or_unsupported","error":str(exc),"scientific_validity":"not_assessed"}
+        return {"status":"corrupt","error":str(exc),"scientific_validity":"not_assessed"}
 
+@serialized
 def snapshot(lab,project):
     p=lab.project(project)
     def bodies(table):return [loads(r[0]) for r in lab.db.execute("SELECT body FROM "+table+" WHERE project=? ORDER BY id",(project,))]
@@ -114,6 +126,7 @@ def snapshot(lab,project):
             "records":[{"kind":r[0],"id":r[1],"body":loads(r[2])} for r in lab.db.execute("SELECT kind,id,body FROM records WHERE project=? ORDER BY kind,id",(project,))],
             "edges":[loads(r[0]) for r in lab.db.execute("SELECT body FROM edges WHERE project=? ORDER BY source,target,relation",(project,))]}
 
+@serialized
 def export(lab,project,destination):
     snap=snapshot(lab,project)
     with tempfile.TemporaryDirectory() as td:
@@ -157,7 +170,7 @@ def _validate_snapshot(root):
         a=ArtifactVersion.model_validate(obj)
         if a.id in arts:raise ValueError("duplicate artifact")
         path=root/"blobs"/a.ref.raw_digest
-        if not path.is_file() or path.stat().st_size!=a.size:raise ValueError("missing artifact bytes")
+        if not path.is_file() or path.stat().st_size!=a.size:raise ArchiveIncomplete("missing artifact bytes")
         arts[a.id]=a
     actual={x.name for x in (root/"blobs").iterdir()} if (root/"blobs").exists() else set()
     if actual!={a.ref.raw_digest for a in arts.values()}:raise ValueError("unreferenced archive blob")
@@ -224,6 +237,7 @@ def _validate_snapshot(root):
     if n!=len(nodes):raise ValueError("derivation cycle")
     return snap
 
+@serialized
 def import_bundle(lab,source):
     with tempfile.TemporaryDirectory(dir=lab.stage) as td:
         root=Path(td);_read_archive(source,root,"project-exchange/v1")
