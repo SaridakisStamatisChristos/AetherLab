@@ -1,0 +1,404 @@
+{
+  "schema": "benchmark/v1",
+  "revision": "a0e7bef7745fced7130dc663e5b8b723eb1ec281",
+  "seed": 741,
+  "python": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+  "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "logical_cpus": 4,
+  "dependencies": {
+    "pydantic": "2.14.4",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pyarrow": "23.0.1",
+    "matplotlib": "3.11.2",
+    "pillow": "12.3.0",
+    "threadpoolctl": "3.8.0"
+  },
+  "thread_settings": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "measurement": "perf_counter seconds; fresh workspace per repeat; peak process RSS (Linux high-water, cumulative), setup excluded where indicated; no cache flush; semantic assertions before and/or after measured operation",
+  "workloads": {
+    "W1": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 1.890875156,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "receipts": 1100
+          },
+          "disk_bytes": 8253559,
+          "peak_rss": 53268
+        },
+        {
+          "repeat": 2,
+          "seconds": 1.9236059460000021,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "receipts": 1100
+          },
+          "disk_bytes": 8253559,
+          "peak_rss": 53396
+        },
+        {
+          "repeat": 3,
+          "seconds": 1.8527326490000036,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "receipts": 1100
+          },
+          "disk_bytes": 8253559,
+          "peak_rss": 53396
+        }
+      ],
+      "median": 1.890875156,
+      "range": [
+        1.8527326490000036,
+        1.9236059460000021
+      ]
+    },
+    "W2": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 0.20178207600000064,
+          "status": "pass",
+          "checks": {
+            "records": 10000,
+            "queries": 20,
+            "pages_per_query": 2,
+            "page_size": 50
+          },
+          "disk_bytes": 12701816,
+          "peak_rss": 70680
+        },
+        {
+          "repeat": 2,
+          "seconds": 0.19768100900000007,
+          "status": "pass",
+          "checks": {
+            "records": 10000,
+            "queries": 20,
+            "pages_per_query": 2,
+            "page_size": 50
+          },
+          "disk_bytes": 12689528,
+          "peak_rss": 70680
+        },
+        {
+          "repeat": 3,
+          "seconds": 0.19487238100000326,
+          "status": "pass",
+          "checks": {
+            "records": 10000,
+            "queries": 20,
+            "pages_per_query": 2,
+            "page_size": 50
+          },
+          "disk_bytes": 12697720,
+          "peak_rss": 70764
+        }
+      ],
+      "median": 0.19768100900000007,
+      "range": [
+        0.19487238100000326,
+        0.20178207600000064
+      ]
+    },
+    "W3": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 0.1180446520000018,
+          "status": "pass",
+          "checks": {
+            "nodes": 5000,
+            "edges": 10000,
+            "queries": 20
+          },
+          "disk_bytes": 4362359,
+          "peak_rss": 70764
+        },
+        {
+          "repeat": 2,
+          "seconds": 0.11857076799999788,
+          "status": "pass",
+          "checks": {
+            "nodes": 5000,
+            "edges": 10000,
+            "queries": 20
+          },
+          "disk_bytes": 4354167,
+          "peak_rss": 70764
+        },
+        {
+          "repeat": 3,
+          "seconds": 0.12039276299999813,
+          "status": "pass",
+          "checks": {
+            "nodes": 5000,
+            "edges": 10000,
+            "queries": 20
+          },
+          "disk_bytes": 4354167,
+          "peak_rss": 70764
+        }
+      ],
+      "median": 0.11857076799999788,
+      "range": [
+        0.1180446520000018,
+        0.12039276299999813
+      ]
+    },
+    "W4": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 1.5345757219999996,
+          "status": "pass",
+          "checks": {
+            "rows": 100000,
+            "columns": 8,
+            "nulls": 10000,
+            "source_sha256": "c4464d92a502b0d9200560c0e2b9908f0b8b0de78bd9eaafa864f825cb9565b5"
+          },
+          "disk_bytes": 12291386,
+          "peak_rss": 212288
+        },
+        {
+          "repeat": 2,
+          "seconds": 1.451412660999999,
+          "status": "pass",
+          "checks": {
+            "rows": 100000,
+            "columns": 8,
+            "nulls": 10000,
+            "source_sha256": "c4464d92a502b0d9200560c0e2b9908f0b8b0de78bd9eaafa864f825cb9565b5"
+          },
+          "disk_bytes": 12291386,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 3,
+          "seconds": 1.5486093710000048,
+          "status": "pass",
+          "checks": {
+            "rows": 100000,
+            "columns": 8,
+            "nulls": 10000,
+            "source_sha256": "c4464d92a502b0d9200560c0e2b9908f0b8b0de78bd9eaafa864f825cb9565b5"
+          },
+          "disk_bytes": 12291386,
+          "peak_rss": 213648
+        }
+      ],
+      "median": 1.5345757219999996,
+      "range": [
+        1.451412660999999,
+        1.5486093710000048
+      ]
+    },
+    "W5": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 7.7911583709999945,
+          "status": "pass",
+          "checks": {
+            "runs": 20,
+            "failures": 0,
+            "worker": "spawn; threadpool limit 1"
+          },
+          "disk_bytes": 223072,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 2,
+          "seconds": 6.785655329999997,
+          "status": "pass",
+          "checks": {
+            "runs": 20,
+            "failures": 0,
+            "worker": "spawn; threadpool limit 1"
+          },
+          "disk_bytes": 223072,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 3,
+          "seconds": 6.77248595799999,
+          "status": "pass",
+          "checks": {
+            "runs": 20,
+            "failures": 0,
+            "worker": "spawn; threadpool limit 1"
+          },
+          "disk_bytes": 223072,
+          "peak_rss": 213648
+        }
+      ],
+      "median": 6.785655329999997,
+      "range": [
+        6.77248595799999,
+        7.7911583709999945
+      ]
+    },
+    "W6": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 2.282721995000003,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "bytes_per_blob": 1048576,
+            "members": 101
+          },
+          "disk_bytes": 318110150,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 2,
+          "seconds": 2.2193035279999975,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "bytes_per_blob": 1048576,
+            "members": 101
+          },
+          "disk_bytes": 318110150,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 3,
+          "seconds": 2.1922585570000024,
+          "status": "pass",
+          "checks": {
+            "records": 1000,
+            "unique_blobs": 100,
+            "bytes_per_blob": 1048576,
+            "members": 101
+          },
+          "disk_bytes": 318106054,
+          "peak_rss": 213648
+        }
+      ],
+      "median": 2.2193035279999975,
+      "range": [
+        2.1922585570000024,
+        2.282721995000003
+      ]
+    },
+    "W7": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 3.2772186540000092,
+          "status": "pass",
+          "checks": {
+            "records": 2000,
+            "unique_bytes": 104857600,
+            "project_revisions": 2
+          },
+          "disk_bytes": 322857208,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 2,
+          "seconds": 3.2658108370000036,
+          "status": "pass",
+          "checks": {
+            "records": 2000,
+            "unique_bytes": 104857600,
+            "project_revisions": 2
+          },
+          "disk_bytes": 322894072,
+          "peak_rss": 213648
+        },
+        {
+          "repeat": 3,
+          "seconds": 3.2242613289999866,
+          "status": "pass",
+          "checks": {
+            "records": 2000,
+            "unique_bytes": 104857600,
+            "project_revisions": 2
+          },
+          "disk_bytes": 322857208,
+          "peak_rss": 213648
+        }
+      ],
+      "median": 3.2658108370000036,
+      "range": [
+        3.2242613289999866,
+        3.2772186540000092
+      ]
+    },
+    "W8": {
+      "observations": [
+        {
+          "repeat": 1,
+          "seconds": 0.11385519600000293,
+          "status": "pass",
+          "checks": {
+            "sections": 20,
+            "plots": 10,
+            "tables": 5,
+            "linked_observations": 100,
+            "html_sha256": "c31df6aa35e1aa8f9a545879f09db373298d1e437cf20db3be53078433036e19"
+          },
+          "disk_bytes": 899201,
+          "peak_rss": 238084
+        },
+        {
+          "repeat": 2,
+          "seconds": 0.11266012899999112,
+          "status": "pass",
+          "checks": {
+            "sections": 20,
+            "plots": 10,
+            "tables": 5,
+            "linked_observations": 100,
+            "html_sha256": "c31df6aa35e1aa8f9a545879f09db373298d1e437cf20db3be53078433036e19"
+          },
+          "disk_bytes": 899201,
+          "peak_rss": 238784
+        },
+        {
+          "repeat": 3,
+          "seconds": 0.11406993800000009,
+          "status": "pass",
+          "checks": {
+            "sections": 20,
+            "plots": 10,
+            "tables": 5,
+            "linked_observations": 100,
+            "html_sha256": "c31df6aa35e1aa8f9a545879f09db373298d1e437cf20db3be53078433036e19"
+          },
+          "disk_bytes": 899201,
+          "peak_rss": 247280
+        }
+      ],
+      "median": 0.11385519600000293,
+      "range": [
+        0.11266012899999112,
+        0.11406993800000009
+      ]
+    }
+  },
+  "memory_total_kib": 16366632,
+  "rss_unit": "KiB on Linux",
+  "run_id": 48263444536,
+  "job_id": 148162788860
+}

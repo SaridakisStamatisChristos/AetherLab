@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "aetherlab"
+version = "0.1.0"
+description = "Local-first scientific research evidence workspace"
+requires-python = ">=3.11,<3.13"
+dependencies = ["pydantic>=2.8,<3", "numpy>=1.26,<3", "scipy>=1.11,<2", "pyarrow>=16,<24", "matplotlib>=3.8,<4", "pillow>=10,<13", "threadpoolctl>=3,<4"]
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "playwright>=1.48,<2"]
+[project.scripts]
+aetherlab = "aetherlab.cli:main"
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools.package-data]
+aetherlab = ["static/*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
