@@ -1,0 +1,438 @@
+[
+  {
+    "id": "EX01",
+    "title": "First laboratory",
+    "description": "Can a deterministic diagnostic be recorded?",
+    "question": "Can a deterministic diagnostic be recorded?",
+    "protocol": {
+      "question": "Can a deterministic diagnostic be recorded?",
+      "method": "Run a reviewed finite summary and inspect manifest.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "values": [
+        1,
+        2,
+        3
+      ]
+    },
+    "steps": [
+      "Run a reviewed finite summary and inspect manifest."
+    ],
+    "expected": "Mean 2 for [1,2,3].",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "summary",
+    "parameters": {
+      "values": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  {
+    "id": "EX02",
+    "title": "Duplicate source archive",
+    "description": "Does a second import preserve source receipts?",
+    "question": "Does a second import preserve source receipts?",
+    "protocol": {
+      "question": "Does a second import preserve source receipts?",
+      "method": "Import identical bytes with two source names and different declared units.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Import identical bytes with two source names and different declared units."
+    ],
+    "expected": "One raw blob, two semantic versions, three receipts.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX03",
+    "title": "Precision-sensitive measurements",
+    "description": "Can exact integers and nulls survive CSV intake?",
+    "question": "Can exact integers and nulls survive CSV intake?",
+    "protocol": {
+      "question": "Can exact integers and nulls survive CSV intake?",
+      "method": "Preview a declared UTF-8 BOM table; distinguish NA from empty text.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Preview a declared UTF-8 BOM table; distinguish NA from empty text."
+    ],
+    "expected": "ID 9007199254740993 remains exact; one null value.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX04",
+    "title": "Descriptive measurements",
+    "description": "What are the sample and population variances?",
+    "question": "What are the sample and population variances?",
+    "protocol": {
+      "question": "What are the sample and population variances?",
+      "method": "Run summary; compare with hand calculation.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "steps": [
+      "Run summary; compare with hand calculation."
+    ],
+    "expected": "Mean 3, sample variance 2.5, population variance 2.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "summary",
+    "parameters": {
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  {
+    "id": "EX05",
+    "title": "Calibration line",
+    "description": "Does the synthetic calibration fit y=1+2x?",
+    "question": "Does the synthetic calibration fit y=1+2x?",
+    "protocol": {
+      "question": "Does the synthetic calibration fit y=1+2x?",
+      "method": "Run a stable least-squares fit; challenge collinear predictors.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "y": [
+        1,
+        3,
+        5,
+        7,
+        9
+      ]
+    },
+    "steps": [
+      "Run a stable least-squares fit; challenge collinear predictors."
+    ],
+    "expected": "Intercept 1, slope 2; rank-deficient design invalid.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "least_squares",
+    "parameters": {
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "y": [
+        1,
+        3,
+        5,
+        7,
+        9
+      ]
+    }
+  },
+  {
+    "id": "EX06",
+    "title": "Integral of a linear signal",
+    "description": "What is the area under a synthetic signal?",
+    "question": "What is the area under a synthetic signal?",
+    "protocol": {
+      "question": "What is the area under a synthetic signal?",
+      "method": "Run trapezoid integration on a monotonic axis.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "x": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "y": [
+        0,
+        2,
+        4,
+        6
+      ]
+    },
+    "steps": [
+      "Run trapezoid integration on a monotonic axis."
+    ],
+    "expected": "Integral 9; units not inferred.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "trapezoid",
+    "parameters": {
+      "x": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "y": [
+        0,
+        2,
+        4,
+        6
+      ]
+    }
+  },
+  {
+    "id": "EX07",
+    "title": "Seeded numerical diagnostic",
+    "description": "Does a pinned PCG64 seed repeat?",
+    "question": "Does a pinned PCG64 seed repeat?",
+    "protocol": {
+      "question": "Does a pinned PCG64 seed repeat?",
+      "method": "Run twice using the same parameters; then change seed.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "seed": 17,
+      "n": 16
+    },
+    "steps": [
+      "Run twice using the same parameters; then change seed."
+    ],
+    "expected": "Same version/seed repeat matches; new attempt ID is not independent replication.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "normal_sample",
+    "parameters": {
+      "seed": 17,
+      "n": 16
+    }
+  },
+  {
+    "id": "EX08",
+    "title": "Comparing numerical evidence",
+    "description": "Are two vectors within an explicit tolerance?",
+    "question": "Are two vectors within an explicit tolerance?",
+    "protocol": {
+      "question": "Are two vectors within an explicit tolerance?",
+      "method": "Compare candidate and reference arrays, then use a tighter tolerance or incompatible units.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Compare candidate and reference arrays, then use a tighter tolerance or incompatible units."
+    ],
+    "expected": "Within tolerance, mismatch, and incomparable are distinct.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX09",
+    "title": "Research protocol amendment",
+    "description": "Does protocol amendment preserve earlier observations?",
+    "question": "Does protocol amendment preserve earlier observations?",
+    "protocol": {
+      "question": "Does protocol amendment preserve earlier observations?",
+      "method": "Record observation on frozen revision, supersede with a new tolerance, record deviation.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Record observation on frozen revision, supersede with a new tolerance, record deviation."
+    ],
+    "expected": "Original protocol and observation remain immutable.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX10",
+    "title": "Contrary evidence",
+    "description": "Can a claim retain both supportive and contrary evidence?",
+    "question": "Can a claim retain both supportive and contrary evidence?",
+    "protocol": {
+      "question": "Can a claim retain both supportive and contrary evidence?",
+      "method": "Create two observations, draft a claim linking both, record local review.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Create two observations, draft a claim linking both, record local review."
+    ],
+    "expected": "Two distinct links; review targets an exact revision.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX11",
+    "title": "Multistep lineage",
+    "description": "Are diamond dependencies traversed without double counting?",
+    "question": "Are diamond dependencies traversed without double counting?",
+    "protocol": {
+      "question": "Are diamond dependencies traversed without double counting?",
+      "method": "Register input, two activities and outputs; trace shared ancestor.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Register input, two activities and outputs; trace shared ancestor."
+    ],
+    "expected": "Unique ancestor set; cycle rejected.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX12",
+    "title": "Failed computational study",
+    "description": "How are invalid reference attempts represented?",
+    "question": "How are invalid reference attempts represented?",
+    "protocol": {
+      "question": "How are invalid reference attempts represented?",
+      "method": "Explicitly run an empty summary input.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {
+      "values": []
+    },
+    "steps": [
+      "Explicitly run an empty summary input."
+    ],
+    "expected": "Invalid terminal status, no result artifact.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": "summary",
+    "parameters": {
+      "values": []
+    }
+  },
+  {
+    "id": "EX13",
+    "title": "External run intake",
+    "description": "Does repeating an external manifest create false replication?",
+    "question": "Does repeating an external manifest create false replication?",
+    "protocol": {
+      "question": "Does repeating an external manifest create false replication?",
+      "method": "Import same declared completed run twice.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Import same declared completed run twice."
+    ],
+    "expected": "One logical run, two receipts, no observed local execution.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX14",
+    "title": "Inert scientific notebook",
+    "description": "Does notebook inspection avoid executing code?",
+    "question": "Does notebook inspection avoid executing code?",
+    "protocol": {
+      "question": "Does notebook inspection avoid executing code?",
+      "method": "Import synthetic notebook and inspect cell source.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Import synthetic notebook and inspect cell source."
+    ],
+    "expected": "Code visible as text; no marker file created.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX15",
+    "title": "Capability discovery",
+    "description": "How does descriptor conflict appear?",
+    "question": "How does descriptor conflict appear?",
+    "protocol": {
+      "question": "How does descriptor conflict appear?",
+      "method": "Register synthetic descriptors; compare incompatible declarations.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Register synthetic descriptors; compare incompatible declarations."
+    ],
+    "expected": "Conflict distinct from availability; no execution.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX16",
+    "title": "Searchable research collection",
+    "description": "Can exact versions be pinned and searched?",
+    "question": "Can exact versions be pinned and searched?",
+    "protocol": {
+      "question": "Can exact versions be pinned and searched?",
+      "method": "Import tagged records, create collection, search by tokens.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Import tagged records, create collection, search by tokens."
+    ],
+    "expected": "Pinned collection; deterministic bounded catalog results.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX17",
+    "title": "Pinned scientific report",
+    "description": "Can a figure and report preserve exact evidence?",
+    "question": "Can a figure and report preserve exact evidence?",
+    "protocol": {
+      "question": "Can a figure and report preserve exact evidence?",
+      "method": "Generate synthetic calibration plot, freeze report, verify stored bytes.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Generate synthetic calibration plot, freeze report, verify stored bytes."
+    ],
+    "expected": "Real PNG and static report with limitations.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  },
+  {
+    "id": "EX18",
+    "title": "Portable laboratory archive",
+    "description": "Can a portable evidence archive preserve bytes?",
+    "question": "Can a portable evidence archive preserve bytes?",
+    "protocol": {
+      "question": "Can a portable evidence archive preserve bytes?",
+      "method": "Export, verify, import to new local project, back up and restore separately.",
+      "limitations": "Synthetic editable example, not independently replicated scientific evidence."
+    },
+    "inputs": {},
+    "steps": [
+      "Export, verify, import to new local project, back up and restore separately."
+    ],
+    "expected": "Exact artifact content; integrity only.",
+    "limitations": "Synthetic data only. Local timestamps are not external notarization; matching hashes are not scientific validation.",
+    "operation": null,
+    "parameters": null
+  }
+]

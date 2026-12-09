@@ -19,6 +19,12 @@ class Service:
             return r
         def models(xs):return [dumped(x) for x in xs]
         a=dict(args)
+        if operation=="gallery_list":
+            from .gallery import definitions
+            return definitions()
+        if operation=="gallery_load":
+            from .gallery import load
+            return load(lab,a["id"])
         if operation=="projects":return models(lab.list_projects())
         if operation=="project_new":return dumped(lab.create_project(**a))
         if operation=="project_edit":return dumped(lab.edit_project(**a))

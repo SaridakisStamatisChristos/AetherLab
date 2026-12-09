@@ -31,12 +31,19 @@ def add_commands(sp):
     q=p.add_parser("import");q.add_argument("path")
     p=sp.add_parser("backup");p.add_argument("path")
     p=sp.add_parser("restore");p.add_argument("path");p.add_argument("destination")
+    p=sp.add_parser("gallery").add_subparsers(dest="action",required=True)
+    p.add_parser("list")
+    q=p.add_parser("load");q.add_argument("id")
+    q=p.add_parser("exercise");q.add_argument("id");q.add_argument("--approve",action="store_true")
     p=sp.add_parser("serve");p.add_argument("--port",type=int,default=0)
 
 def standalone(a):
     if a.command=="bundle" and a.action=="verify":return bundles.verify(a.path)
     if a.command=="restore":return {"restored":recovery.restore(a.path,a.destination)}
     if a.command=="activity" and a.action=="list":return activities.REGISTRY
+    if a.command=="gallery" and a.action=="list":
+        from .gallery import definitions
+        return definitions()
     return None
 
 def execute(lab,a):
@@ -63,6 +70,9 @@ def execute(lab,a):
         if a.action=="export":return bundles.export(lab,a.project,a.path)
         if a.action=="import":return bundles.import_bundle(lab,a.path)
     if a.command=="backup":return recovery.backup(lab,a.path)
+    if a.command=="gallery":
+        from .gallery import load,exercise
+        return load(lab,a.id) if a.action=="load" else exercise(lab,a.id,a.approve)
     if a.command=="serve":
         from .workbench import serve
         serve(lab,a.port);return {"stopped":True}
