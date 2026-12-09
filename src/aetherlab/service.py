@@ -44,6 +44,7 @@ class Service:
         if operation=="verify":return dumped(lab.verify_artifact(lab.artifact(project,a["id"]).ref))
         if operation=="metadata":return dumped(cat.revise_metadata(lab,project,**a))
         if operation=="search":return cat.search(lab,project,**a)
+        if operation=="search_rebuild":return cat.rebuild_index(lab,project)
         if operation=="collection":return cat.collection(lab,project,**a)
         if operation=="collection_resolve":return cat.resolve_collection(lab,project,a["id"])
         if operation=="normalize_csv":

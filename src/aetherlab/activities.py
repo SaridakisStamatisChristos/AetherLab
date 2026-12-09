@@ -116,15 +116,23 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
     for name in ("numpy","scipy","threadpoolctl"): env[name]=md.version(name)
     pending=ActivityRun(id=id,origin="local",activity=operation,activity_version="1",status="running",inputs=inputs,parameters=original,environment=env,seed=params.get("seed"),started_at=started,evidence="observed")
     lab.put_record(project,"attempt",id,pending.model_dump(mode="json"))
-    status="failed"; result=None; warnings=[]; outputs=[]
+    status="failed"; result=None; warnings=[]; outputs=[];input_metadata={};output_unit=None
     try:
         for name,ref in bindings.items():
             art=lab.artifact(project,ref)
             if name in params: raise ValueError("ambiguous input binding")
             data=lab.read_artifact(project,ref)
+            m=art.metadata
+            input_metadata[name]={"unit":m.unit,"axes":m.axes,"quantity_kind":m.quantity_kind,"missingness":m.missingness,"metric":m.extension.get("metric"),"time_basis":m.extension.get("time_basis")}
             if art.ref.format=="npy": params[name]=numeric_array(data).tolist()
             elif art.ref.format=="json": params[name]=loads(data)
             else: raise ValueError("unsupported reference input format")
+        if operation=="residuals" and input_metadata:
+            if set(input_metadata)!={"candidate","reference"} or input_metadata["candidate"]!=input_metadata["reference"]:raise ValueError("incompatible residual input metadata; explicit matching contexts required")
+            output_unit=input_metadata["reference"]["unit"]
+        if operation=="trapezoid":
+            xu=input_metadata.get("x",{}).get("unit");yu=input_metadata.get("y",{}).get("unit")
+            if xu is not None and yu is not None:output_unit=xu+"*"+yu
         ctx=mp.get_context("spawn")
         recv,send=ctx.Pipe(duplex=False)
         worker=ctx.Process(target=_worker,args=(send,operation,params))
@@ -155,10 +163,14 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
                 if worker.is_alive(): raise RuntimeError("worker cleanup failed")
                 worker.close()
         if status=="completed":
+            if operation=="trapezoid":
+                result["axis_unit"]=input_metadata.get("x",{}).get("unit")
+                result["value_unit"]=input_metadata.get("y",{}).get("unit")
+                result["integral_unit"]=output_unit
             data=canonical({"schema":"reference-result/v1","operation":operation,"values":result})
         elif result is not None: warnings.append(str(result))
     except (KeyError,ValueError,OSError,RuntimeError) as exc:
-        status="integrity_error" if "integrity" in str(exc) else "failed";warnings.append(str(exc))
+        status="integrity_error" if "integrity" in str(exc) else "blocked" if isinstance(exc,KeyError) else "invalid" if isinstance(exc,ValueError) else "failed";warnings.append(str(exc))
     def final_record():
         return ActivityRun(id=id,origin="local",activity=operation,activity_version="1",status=status,inputs=inputs,outputs=outputs,parameters=original,environment=env,seed=pending.seed,started_at=started,finished_at=now(),warnings=warnings,evidence="observed")
     # Output publication, lineage and terminal ledger record commit together.
@@ -167,7 +179,7 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
         with lab.transaction():
             lab._put(project,"node",id,{"id":id,"kind":"activity","label":operation,"external":False})
             if status=="completed":
-                output=lab.import_stream(project,io.BytesIO(data),"reference-result.json","reference-result/v1","json",ScientificMetadata(title=operation))
+                output=lab.import_stream(project,io.BytesIO(data),"reference-result.json","reference-result/v1","json",ScientificMetadata(title=operation,unit=output_unit,extension={"input_context":input_metadata} if input_metadata else {}))
                 outputs=[output.id]
                 for ref in dict.fromkeys(inputs+outputs):
                     existing=lab.db.execute("SELECT body FROM records WHERE project=? AND kind='node' AND id=?",(project,ref)).fetchone()

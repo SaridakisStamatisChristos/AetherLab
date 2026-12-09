@@ -33,6 +33,12 @@ class ScientificMetadata(Record):
     license:str|None=None
     tags:list[str]=Field(default_factory=list,max_length=128)
     extension:dict[str,Any]=Field(default_factory=dict)
+    @field_validator("extension",mode="before")
+    @classmethod
+    def strict_extension(cls,value):
+        if type(value) is not dict:raise ValueError("extension must be JSON object")
+        canonical(value)
+        return value
 
 class ArtifactRef(Record):
     format:Identifier
@@ -125,6 +131,7 @@ class Observation(Record):
     missing_reason:str|None=None
     artifact:Hash|None=None
     activity:Identifier|None=None
+    acquisition_method:str=""
 
 class EvidenceLink(Record):
     target:Identifier

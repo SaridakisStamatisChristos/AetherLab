@@ -57,7 +57,7 @@ async function revisionOptions(){
 }
 async function catalog(after=""){
   const r=await call("search",{query:value("query"),tag:value("tag")||null,kind:value("kind")||null,license:value("license-filter")||null,status:value("status-filter")||null,imported_from:value("date-from")||null,imported_to:value("date-to")||null,after,limit:30,snapshot:after?catalogSnapshot:null});
-  catalogSnapshot=r.snapshot;cursor=r.next;$("next-page").disabled=!cursor;
+  catalogSnapshot=r.snapshot;cursor=r.next;$("index-state").textContent=r.index+" · "+r.freshness;$("next-page").disabled=!cursor;
   table($("artifact-list"),["Title","Format","Unit","Exact version"],r.items.map(a=>({id:a.id,cells:[a.metadata.title||"(untitled)",a.ref.format,a.metadata.unit??"Unknown",a.id]})),async id=>{$("artifact-id").value=id;await inspect();});
 }
 async function inspect(){
@@ -84,10 +84,11 @@ async function graph(){
   const nodes=data.nodes.slice(0,80),positions=new Map();const w=700,h=Math.max(160,Math.ceil(nodes.length/4)*75);
   svg.setAttribute("viewBox","0 0 "+w+" "+h);svg.setAttribute("role","img");svg.setAttribute("aria-label","Provenance graph; accessible table below");
   nodes.forEach((n,i)=>positions.set(n.id,[20+(i%4)*170,24+Math.floor(i/4)*75]));
-  for(const e of data.edges){if(!positions.has(e.source)||!positions.has(e.target))continue;const a=positions.get(e.source),b=positions.get(e.target),l=document.createElementNS(ns,"line");l.setAttribute("x1",a[0]+75);l.setAttribute("y1",a[1]+18);l.setAttribute("x2",b[0]+75);l.setAttribute("y2",b[1]+18);if(e.relation!=="derives")l.setAttribute("stroke-dasharray","4 3");svg.append(l);}
+  const defs=document.createElementNS(ns,"defs"),marker=document.createElementNS(ns,"marker"),arrow=document.createElementNS(ns,"path");marker.setAttribute("id","direction");marker.setAttribute("viewBox","0 0 10 10");marker.setAttribute("refX","8");marker.setAttribute("refY","5");marker.setAttribute("markerWidth","6");marker.setAttribute("markerHeight","6");marker.setAttribute("orient","auto-start-reverse");arrow.setAttribute("d","M 0 0 L 10 5 L 0 10 z");arrow.setAttribute("fill","#64889e");marker.append(arrow);defs.append(marker);svg.append(defs);
+  for(const e of data.edges){if(!positions.has(e.source)||!positions.has(e.target))continue;const a=positions.get(e.source),b=positions.get(e.target),l=document.createElementNS(ns,"line");l.setAttribute("x1",a[0]+75);l.setAttribute("y1",a[1]+18);l.setAttribute("x2",b[0]+75);l.setAttribute("y2",b[1]+18);l.setAttribute("marker-end","url(#direction)");const tooltip=document.createElementNS(ns,"title");tooltip.textContent=e.relation+" · "+e.evidence;l.append(tooltip);if(e.relation!=="derives")l.setAttribute("stroke-dasharray","4 3");svg.append(l);}
   for(const n of nodes){const [x,y]=positions.get(n.id),g=document.createElementNS(ns,"g"),r=document.createElementNS(ns,"rect"),t=document.createElementNS(ns,"text");r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width","150");r.setAttribute("height","36");r.setAttribute("rx","5");if(n.kind==="activity")r.setAttribute("class","activity");t.setAttribute("x",x+7);t.setAttribute("y",y+23);t.textContent=n.label.slice(0,20);g.append(r,t);g.addEventListener("click",()=>{$("lineage-id").value=n.id;});svg.append(g);}
   out.append(svg);if(data.nodes.length>80){const p=document.createElement("p");p.textContent="Graph preview limited to 80 nodes; table shows all returned records.";out.append(p);}
-  table($("graph-table"),["Node ID","Type","Label","Outgoing edges"],data.nodes.map(n=>({id:n.id,cells:[n.id,n.kind,n.label,data.edges.filter(e=>e.source===n.id).map(e=>e.relation+" → "+e.target).join("\n")]})),async id=>{$("lineage-id").value=id;});
+  table($("graph-table"),["Node ID","Type","Label","Outgoing edges"],data.nodes.map(n=>({id:n.id,cells:[n.id,n.kind,n.label,data.edges.filter(e=>e.source===n.id).map(e=>e.relation+" ["+e.evidence+"] → "+e.target).join("\n")]})),async id=>{$("lineage-id").value=id;});
 }
 async function claims(){show("claims-output",{claims:await call("records",{kind:"claim"}),reviews:await call("records",{kind:"review"})});show("review-queue",await call("review_queue"));}
 async function runs(){show("runs-output",{observed_or_imported:await call("records",{kind:"run"}),external:await call("records",{kind:"external_run"})});}
@@ -108,7 +109,7 @@ click("run-manifest",()=>manifestDownload("run",value("rerun-id")));
 click("project-manifest",()=>manifestDownload("project"));
 form("edit-project",async()=>{await api("project_edit",{id:project,expected_revision:revision,title:value("rename-title"),archived:$("archive-project").checked});await projects(project);});
 form("upload",async()=>{const f=$("artifact-file").files[0];if(!f)throw Error("Select file");const r=await request("/api/upload?"+new URLSearchParams({project,name:f.name,format:value("artifact-format"),schema:value("artifact-schema")}),{method:"POST",body:f});const a=await r.json();$("artifact-id").value=a.id;await catalog();await inspect();});
-form("search",()=>catalog());click("next-page",()=>catalog(cursor||""));
+form("search",()=>catalog());click("rebuild-index",async()=>{const r=await call("search_rebuild");$("index-state").textContent=r.index+" · "+r.freshness;});click("next-page",()=>catalog(cursor||""));
 click("inspect",inspect);click("verify",async()=>show("artifact-detail",await call("verify",{id:value("artifact-id")})));click("download",()=>original(value("artifact-id")));
 form("metadata-form",async()=>{const a=await rawCall("metadata",'"old_id":'+JSON.stringify(value("artifact-id"))+',"metadata":'+value("metadata-json"));$("artifact-id").value=a.id;await catalog();await inspect();});
 form("collection-form",async()=>{const r=await call("collection",{title:value("collection-title"),ids:lines("collection-ids")});show("artifact-detail",r);});

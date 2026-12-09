@@ -151,7 +151,7 @@ def preview(lab,project,id,limit=100,table_spec=None):
         a=numeric_array(data)
         vals=a.ravel()[:limit]
         return {"kind":"array","shape":list(a.shape),"dtype":str(a.dtype),"values":[{"integer":str(int(v))} if a.dtype.kind in "iu" else float(v) for v in vals],"truncated":a.size>limit}
-    if f in ("text","markdown","svg"):
+    if f in ("text","markdown","svg","html"):
         chunk=data[:PREVIEW//4]
         import codecs
         decoder=codecs.getincrementaldecoder("utf-8")("strict")

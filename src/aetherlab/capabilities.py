@@ -52,6 +52,6 @@ def catalog(lab,project,discovery=None):
             d=rec["descriptor"]
             schemas=set(d["input_schemas"]+d["output_schemas"])
             compatible=bool(schemas) and schemas<=SUPPORTED
-            state="conflict" if len(group)>1 else "unavailable" if seen is not None and rec["id"] not in seen else "compatible_exchange" if compatible else "declared"
+            state="conflict" if len(group)>1 else "unavailable" if seen is not None and rec["id"] not in seen else "compatible_exchange" if compatible else "present" if seen is not None and rec["id"] in seen else "declared"
             result.append({**rec,"state":state,"compatible_schemas":sorted(schemas&SUPPORTED),"verified_adapter":False,"runnable":False})
     return sorted(result,key=lambda r:r["id"])

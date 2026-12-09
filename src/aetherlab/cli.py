@@ -77,7 +77,7 @@ def main(argv=None):
             result=record.model_dump(mode="json")
             if hasattr(record,"id"):result["id"]=record.id
         print(json.dumps(result,ensure_ascii=True,allow_nan=False))
-        return 2 if isinstance(result,dict) and (result.get("integrity") in ("missing","corrupt") or result.get("status") in ("failed","invalid","integrity_error","unsupported","cancelled","interrupted","corrupt_or_unsupported")) else 0
+        return 2 if isinstance(result,dict) and (result.get("integrity") in ("missing","corrupt") or result.get("status") in ("failed","invalid","integrity_error","unsupported","cancelled","interrupted","blocked","corrupt_or_unsupported")) else 0
     except (ValueError,KeyError,OSError,sqlite3.Error) as exc:
         print(json.dumps({"error":type(exc).__name__,"detail":str(exc)}),file=sys.stderr)
         return 2
