@@ -28,6 +28,7 @@ class Service:
         if operation=="project":return dumped(lab.project(project))
         if operation=="artifacts":return models(lab.list_artifacts(project))
         if operation=="artifact":return dumped(lab.artifact(project,a["id"]))
+        if operation=="receipts":return [loads(r[0]) for r in lab.db.execute("SELECT body FROM receipts WHERE project=? AND artifact=? ORDER BY id",(project,a["id"]))]
         if operation=="preview":return previews.preview(lab,project,**a)
         if operation=="verify":return dumped(lab.verify_artifact(lab.artifact(project,a["id"]).ref))
         if operation=="metadata":return dumped(cat.revise_metadata(lab,project,**a))
