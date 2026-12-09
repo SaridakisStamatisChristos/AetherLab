@@ -101,7 +101,7 @@ def verify(source):
             manifest=_read_archive(source,Path(td))
             if manifest["schema"]=="project-exchange/v1":_validate_snapshot(Path(td))
             return {"status":"verified_integrity","scientific_validity":"not_assessed","manifest":manifest}
-    except (ValueError,OSError,zipfile.BadZipFile,RuntimeError) as exc:
+    except (ValueError,OSError,zipfile.BadZipFile,RuntimeError,TypeError,KeyError) as exc:
         return {"status":"corrupt_or_unsupported","error":str(exc),"scientific_validity":"not_assessed"}
 
 def snapshot(lab,project):
@@ -187,7 +187,7 @@ def _validate_snapshot(root):
             c=Claim.model_validate(body)
             if c.protocol not in protos:raise ValueError("claim protocol missing")
         if kind=="observation":
-            ob=Observation.model_validate({k:v for k,v in body.items() if k!="exploratory"})
+            ob=Observation.model_validate({k:v for k,v in body.items() if k not in ("exploratory","imported_unverified")})
             if ob.protocol not in protos or (ob.artifact and ob.artifact not in arts):raise ValueError("observation source missing")
         if kind=="external_run":ActivityRun.model_validate(body["run"])
         if kind=="capability":CapabilityDescriptor.model_validate(body["descriptor"])
@@ -261,6 +261,8 @@ def import_bundle(lab,source):
                 if rec["kind"] in ("run","attempt"):
                     lab._put(project,"source_run",uid(),{"source_kind":rec["kind"],"source_record":rec["body"]})
                     b["evidence"]="imported_unverified"
+                elif rec["kind"] in ("diagnostic","normalization","review","observation","claim_transition","rerun"):
+                    b["imported_unverified"]=True
                 lab._put(project,rec["kind"],rec["id"],b)
             for e in snap["edges"]:
                 e=dict(e);e["evidence"]="imported_unverified"

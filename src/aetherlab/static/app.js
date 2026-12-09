@@ -118,8 +118,8 @@ form("run-form",async()=>{if(!$("approve").checked)throw Error("Approval require
 click("rerun",async()=>{if(!$("approve").checked)throw Error("Explicit approval required");if(job)throw Error("Attempt already active");const r=await(await request("/api/job",{method:"POST",body:JSON.stringify({project,rerun_id:value("rerun-id"),approved:true})})).json();job=r.id;$("run-button").disabled=true;$("cancel").disabled=false;show("job-output",r);setTimeout(poll,200);});
 click("cancel",async()=>{if(job)await request("/api/cancel",{method:"POST",body:JSON.stringify({id:job})});});
 form("compare-form",async()=>show("comparison-output",await call("compare",{candidate:value("candidate"),reference:value("reference"),policy:{atol:Number(value("atol")),rtol:Number(value("rtol"))}})));
-form("external-form",async()=>{const f=$("external-file").files[0];if(f.size>2*1024*1024)throw Error("Manifest too large");show("job-output",await call("external_run",{manifest:await f.text()}));await runs();});
-form("capability-form",async()=>{const f=$("descriptor-file").files[0];if(f.size>2*1024*1024)throw Error("Descriptor too large");await call("capability_register",{descriptor:await f.text()});await caps();});click("refresh-capabilities",caps);
+form("external-form",async()=>{const f=$("external-file").files[0];if(f.size>2*1024*1024)throw Error("Manifest too large");show("job-output",await(await request("/api/manifest?"+new URLSearchParams({project,kind:"run"}),{method:"POST",body:f})).json());await runs();});
+form("capability-form",async()=>{const f=$("descriptor-file").files[0];if(f.size>2*1024*1024)throw Error("Descriptor too large");await request("/api/manifest?"+new URLSearchParams({project,kind:"descriptor"}),{method:"POST",body:f});await caps();});click("refresh-capabilities",caps);
 form("plot-form",async()=>show("plot-output",await rawCall("plot",value("plot-json").trim().slice(1,-1))));
 form("report-form",async()=>{const r=await call("report",{title:value("report-title"),sections:parse("report-sections")});reportId=r.html;show("report-output",r);$("report-download").disabled=false;});
 click("report-download",()=>original(reportId,"research-report.html"));

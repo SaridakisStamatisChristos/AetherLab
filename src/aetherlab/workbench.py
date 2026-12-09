@@ -157,6 +157,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json(202,self.server.start_job(self._args()));return
         if u.path=="/api/cancel":
             self._json(200,self.server.job(self._args()["id"],cancel=True));return
+        if u.path=="/api/manifest":
+            reader=self._body(MAX_JSON);data=reader.read(reader.remaining)
+            project=q["project"][0];kind=q["kind"][0]
+            if kind=="run":
+                from .research import import_run
+                result=self._locked(lambda:import_run(lab,project,data))
+            elif kind=="descriptor":
+                from .capabilities import register
+                result=self._locked(lambda:register(lab,project,data))
+            else:raise ValueError("unknown manifest kind")
+            self._json(200,result);return
         if u.path=="/api/upload":
             stream=self._body(lab.limits.artifact_bytes)
             def upload():

@@ -101,12 +101,13 @@ def _worker(conn,operation,parameters):
 def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,cancel=None):
     if approved is not True: raise ValueError("explicit approval required")
     if operation not in REGISTRY: raise ValueError("unsupported operation")
-    if not 0<timeout<=60: raise ValueError("timeout bounds")
+    if type(timeout) not in (int,float) or not 0<timeout<=60: raise ValueError("timeout bounds")
     inputs=list(inputs or [])
     params=loads(canonical(parameters))
+    if not isinstance(params,dict):raise ValueError("parameters object required")
     # Inputs are explicit immutable, verified JSON or NPY; named parameter bindings.
     bindings=params.pop("artifact_bindings",{})
-    if not isinstance(bindings,dict) or set(bindings.values())!=set(inputs):
+    if not isinstance(bindings,dict) or not all(isinstance(v,str) for v in bindings.values()) or set(bindings.values())!=set(inputs):
         raise ValueError("input bindings must match exact input refs")
     original=loads(canonical(parameters))
     id=uid(); started=now()

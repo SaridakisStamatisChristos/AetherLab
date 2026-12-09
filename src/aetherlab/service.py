@@ -45,7 +45,9 @@ class Service:
             from .exports import normalize_csv
             return dumped(normalize_csv(lab,project,**a))
         if operation=="node":return cat.node(lab,project,**a)
-        if operation=="edge":return dumped(cat.add_edge(lab,project,a["edge"]))
+        if operation=="edge":
+            if a["edge"].get("evidence")!="user_declared":raise ValueError("only user-declared edges are admitted through this interface")
+            return dumped(cat.add_edge(lab,project,a["edge"]))
         if operation=="lineage":return cat.lineage(lab,project,**a)
         if operation=="graph":
             return {"nodes":lab.records(project,"node"),"edges":[loads(r[0]) for r in lab.db.execute("SELECT body FROM edges WHERE project=? ORDER BY source,target,relation",(project,))]}

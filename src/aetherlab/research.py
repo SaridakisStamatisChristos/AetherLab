@@ -29,7 +29,7 @@ def deviation(lab,project,protocol_id,note,author):
     id=uid();body={"id":id,"protocol":protocol_id,"note":note,"author":author,"at":now()}
     lab.put_record(project,"deviation",id,body);return body
 
-def import_run(lab,project,data):
+def _import_run(lab,project,data,art):
     raw=loads(data)
     if not isinstance(raw,dict) or raw.get("schema")!="research-run/v1":raise ValueError("unsupported run schema")
     body={k:v for k,v in raw.items() if k!="schema"}
@@ -40,7 +40,6 @@ def import_run(lab,project,data):
     record={"run":r.model_dump(mode="json"),"manifest_digest":raw_hash}
     existing=lab.db.execute("SELECT body FROM records WHERE project=? AND kind='external_run' AND id=?",(project,id)).fetchone()
     if existing and existing[0]!=canonical(record):raise Conflict("external run identity conflict")
-    art=lab.import_stream(project,io.BytesIO(data if isinstance(data,bytes) else data.encode("utf-8")),"external-run.json","research-run/v1","json")
     missing=[]
     for ref in r.inputs+r.outputs:
         try:
@@ -52,6 +51,19 @@ def import_run(lab,project,data):
         receipt=uid();lab._put(project,"external_run_receipt",receipt,{"id":receipt,"run":id,"manifest":art.id,"missing":missing,"at":now()})
     return {"id":id,"declared_status":r.status,"local_execution":False,"missing":missing,"integrity":"incomplete" if missing else "verified_integrity"}
 
+def import_run(lab,project,data):
+    if isinstance(data,str):data=data.encode("utf-8")
+    if not isinstance(data,bytes):raise ValueError("manifest bytes required")
+    # Keep the exact supplied bytes even when parsing/identity validation fails.
+    # This is an inert source record, never a native activity.
+    art=lab.import_stream(project,io.BytesIO(data),"external-run.json","research-run-source/v1","json")
+    try:
+        return _import_run(lab,project,data,art)
+    except (ValueError,TypeError,KeyError) as exc:
+        rid=uid()
+        lab.put_record(project,"external_import_failure",rid,{"id":rid,"manifest":art.id,"status":"invalid","reason":str(exc),"evidence":"imported_unverified","at":now()})
+        raise
+
 def _evidence(lab,project,id):
     try:
         art=lab.artifact(project,id)
@@ -62,6 +74,11 @@ def _evidence(lab,project,id):
             r=lab.record(project,kind,id)
             refs=[r["artifact"]] if kind=="observation" and r.get("artifact") else r.get("inputs",[])+r.get("outputs",[])
             if kind=="external_run":refs=r["run"]["inputs"]+r["run"]["outputs"]
+            if kind=="observation" and r.get("activity"):
+                try:
+                    run=lab.record(project,"run",r["activity"])
+                    refs.extend(run["inputs"]+run["outputs"])
+                except KeyError:return {"kind":kind,"integrity":"missing","ref":id,"imported":False}
             integrity="verified"
             for ref in refs:
                 try:
@@ -77,7 +94,7 @@ def _evidence(lab,project,id):
                     for target in targets:
                         finding=_evidence(lab,project,target)
                         if finding["integrity"]!="verified":integrity=finding["integrity"];break
-            return {"kind":kind,"integrity":integrity,"ref":id,"imported":kind=="external_run"}
+            return {"kind":kind,"integrity":integrity,"ref":id,"imported":kind=="external_run" or r.get("evidence")=="imported_unverified" or r.get("imported_unverified") is True}
         except KeyError:continue
     return {"kind":"unknown","integrity":"missing","ref":id}
 

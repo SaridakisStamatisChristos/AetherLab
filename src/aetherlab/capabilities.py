@@ -1,5 +1,6 @@
 """Inert descriptor catalog. No execution, fetch, or adapter activation."""
 from pathlib import Path
+import io
 from .canonical import loads, digest, canonical
 from .contracts import CapabilityDescriptor
 from .workspace import uid, now
@@ -12,6 +13,8 @@ def register(lab,project,data,source="manual"):
     id=digest(canonical([descriptor.namespace,descriptor.id,descriptor.version,digest(data)]))
     record={"id":id,"descriptor":descriptor.model_dump(mode="json"),"digest":digest(data)}
     with lab.transaction():
+        art=lab.import_stream(project,io.BytesIO(data),"descriptor.json","capability-descriptor/v1","json")
+        record["source_artifact"]=art.id
         lab._put(project,"capability",id,record)
         receipt=uid();lab._put(project,"capability_receipt",receipt,{"id":receipt,"capability":id,"source":source,"at":now(),"present":True})
     return record
