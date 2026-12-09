@@ -17,7 +17,7 @@ def load(lab,id):
     p=lab.create_project(e["title"])
     pr=lab.save_protocol(p.id,p.revision,**e["protocol"],frozen=True)
     artifact=lab.import_stream(p.id,io.BytesIO(canonical({"fixture":True,"example":e})),"example.json","synthetic-example/v1","json",ScientificMetadata(title=e["id"]+" synthetic instructions",license="MIT"))
-    return {"project":p.model_dump(mode="json"),"protocol":pr.id,"fixture":artifact.id,**e,"executed":False}
+    return {**e,"project":p.model_dump(mode="json"),"protocol_template":e["protocol"],"protocol":pr.id,"fixture":artifact.id,"executed":False}
 
 def exercise(lab,id,approved=False):
     if approved is not True:raise ValueError("explicit example execution approval required")
