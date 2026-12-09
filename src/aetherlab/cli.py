@@ -28,7 +28,7 @@ def main(argv=None):
     sp=p.add_subparsers(dest="command",required=True)
     sp.add_parser("doctor")
     ws=sp.add_parser("workspace").add_subparsers(dest="action",required=True)
-    ws.add_parser("init");ws.add_parser("recovery")
+    ws.add_parser("init");ws.add_parser("recovery");q=ws.add_parser("gc");q.add_argument("--confirm",action="store_true")
     pr=sp.add_parser("project").add_subparsers(dest="action",required=True)
     pr.add_parser("list")
     q=pr.add_parser("new");q.add_argument("--title",required=True)
@@ -53,7 +53,7 @@ def main(argv=None):
         elif (standalone_result:=standalone(a)) is not None: result=standalone_result
         else:
             with Workspace.open(a.workspace) as lab:
-                if a.command=="workspace": result={"initialized":True} if a.action=="init" else lab.recovery()
+                if a.command=="workspace": result={"initialized":True} if a.action=="init" else lab.gc(a.confirm) if a.action=="gc" else lab.recovery()
                 elif a.command=="project":
                     if a.action=="new": result=lab.create_project(a.title)
                     elif a.action=="show": result=lab.project(a.id)

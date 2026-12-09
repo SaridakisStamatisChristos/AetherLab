@@ -40,6 +40,10 @@ class Service:
         if operation=="metadata":return dumped(cat.revise_metadata(lab,project,**a))
         if operation=="search":return cat.search(lab,project,**a)
         if operation=="collection":return cat.collection(lab,project,**a)
+        if operation=="collection_resolve":return cat.resolve_collection(lab,project,a["id"])
+        if operation=="normalize_csv":
+            from .exports import normalize_csv
+            return dumped(normalize_csv(lab,project,**a))
         if operation=="node":return cat.node(lab,project,**a)
         if operation=="edge":return dumped(cat.add_edge(lab,project,a["edge"]))
         if operation=="lineage":return cat.lineage(lab,project,**a)
@@ -53,6 +57,8 @@ class Service:
         if operation=="external_run":return research.import_run(lab,project,a["manifest"].encode("utf-8"))
         if operation=="claim":return dumped(research.add_claim(lab,project,a["claim"]))
         if operation=="claim_findings":return research.claim_findings(lab,project,a["id"])
+        if operation=="claim_transition":return research.transition_claim(lab,project,**a)
+        if operation=="claim_status":return research.claim_status(lab,project,a["id"])
         if operation=="review":return research.review_claim(lab,project,**a)
         if operation=="activity_list":return activities.REGISTRY
         if operation=="activity_run":return dumped(activities.run(lab,project,**a))

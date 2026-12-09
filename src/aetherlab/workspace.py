@@ -5,6 +5,7 @@ import os
 import sqlite3
 import stat
 import tempfile
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,7 @@ class Workspace:
     def __init__(self,path,limits=None):
         self.path=Path(path).resolve()
         self.limits=limits or Limits()
+        self._mutex=threading.RLock()
         self.path.mkdir(parents=True,exist_ok=True)
         self.blobs=self.path/"blobs"; self.blobs.mkdir(exist_ok=True)
         self.stage=self.path/"staging"; self.stage.mkdir(exist_ok=True)
@@ -29,6 +31,7 @@ class Workspace:
             self.db=sqlite3.connect(self.path/"catalog.sqlite",isolation_level=None,timeout=5,check_same_thread=False)
             self.db.row_factory=sqlite3.Row
             self.db.execute("PRAGMA foreign_keys=ON")
+            self.db.execute("PRAGMA trusted_schema=OFF")
             version=self.db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0,1): raise ValueError("unsupported workspace schema")
             if version==0:
@@ -73,13 +76,28 @@ COMMIT;
 
     @contextlib.contextmanager
     def transaction(self):
-        self.db.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self.db.commit()
-        except BaseException:
-            self.db.rollback()
-            raise
+        # Savepoints permit multi-operation publication under one outer commit.
+        with self._mutex:
+            nested=self.db.in_transaction
+            name="s_"+uid()
+            self.db.execute("SAVEPOINT "+name if nested else "BEGIN IMMEDIATE")
+            try:
+                yield
+                if nested:self.db.execute("RELEASE "+name)
+                else:
+                    self._check_quota()
+                    self.db.commit()
+            except BaseException:
+                if nested:
+                    self.db.execute("ROLLBACK TO "+name);self.db.execute("RELEASE "+name)
+                else:self.db.rollback()
+                raise
+
+    def _check_quota(self):
+        pages=self.db.execute("PRAGMA page_count").fetchone()[0]
+        page_size=self.db.execute("PRAGMA page_size").fetchone()[0]
+        blob_bytes=sum(p.stat().st_size for p in self.blobs.iterdir() if p.is_file())
+        if pages*page_size+blob_bytes>self.limits.workspace_bytes:raise ValueError("workspace quota including catalog")
 
     def _audit(self,action,target):
         id=uid()
@@ -204,6 +222,18 @@ COMMIT;
         data=(self.blobs/art.ref.raw_digest).read_bytes()
         if len(data)!=art.size or digest(data)!=art.ref.raw_digest: raise ValueError("artifact changed")
         return data
+
+    def gc(self,confirm=False):
+        # All historical catalog versions remain roots, including pinned reports.
+        import re
+        with self._mutex:
+            known={r[0] for r in self.db.execute("SELECT DISTINCT raw FROM artifacts")}
+            paths=[p for p in self.blobs.iterdir() if p.name not in known and re.fullmatch("[0-9a-f]{64}",p.name) and p.is_file() and not p.is_symlink()]
+            result={"orphans":sorted(p.name for p in paths),"removed":[],"dry_run":not confirm}
+            if confirm is True:
+                for p in paths:p.unlink();result["removed"].append(p.name)
+                with self.transaction():self._audit("gc",uid())
+            return result
 
     def recovery(self):
         known={r[0] for r in self.db.execute("SELECT DISTINCT raw FROM artifacts")}

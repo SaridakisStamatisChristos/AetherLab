@@ -20,30 +20,37 @@ def revise_metadata(lab,project,old_id,metadata):
             lab._put(project,"metadata_revision",uid(),{"from":old_id,"to":new.id,"created_at":now()})
     return new
 
-def collection(lab,project,title,ids):
+def collection(lab,project,title,ids,mode="pinned"):
+    if mode not in ("pinned","follow_head"):raise ValueError("collection mode")
     if not title or len(title)>4096 or len(ids)>10000: raise ValueError("collection bounds")
     if len(set(ids))!=len(ids): raise ValueError("duplicate members")
     for id in ids: lab.artifact(project,id)
-    record={"id":uid(),"title":title,"members":ids,"mode":"pinned"}
+    record={"id":uid(),"title":title,"members":ids,"mode":mode}
     lab.put_record(project,"collection",record["id"],record)
     return record
 
 def _tokens(s): return set(re.findall(r"\w+",s.casefold(),flags=re.UNICODE))
 
-def search(lab,project,query="",tag=None,kind=None,license=None,after="",limit=50):
+def search(lab,project,query="",tag=None,kind=None,license=None,after="",limit=50,snapshot=None):
     if len(query)>4096 or not 1<=limit<=200: raise ValueError("query bounds")
     lab.project(project)
     q=_tokens(query); results=[]
-    for row in lab.db.execute("SELECT id,body FROM artifacts WHERE project=? AND id>? ORDER BY id",(project,after)):
+    exact=bool(re.fullmatch("[0-9a-f]{64}",query))
+    maximum=lab.db.execute("SELECT coalesce(max(rowid),0) FROM artifacts WHERE project=?",(project,)).fetchone()[0]
+    if snapshot is None:snapshot=maximum
+    if type(snapshot) is not int or not 0<=snapshot<=maximum:raise ValueError("invalid catalog snapshot")
+    for row in lab.db.execute("SELECT id,body FROM artifacts WHERE project=? AND id>? AND rowid<=? ORDER BY id",(project,after,snapshot)):
         art=ArtifactVersion.model_validate(loads(row[1])); m=art.metadata
         if tag is not None and tag not in m.tags: continue
         if kind is not None and kind!=art.ref.format: continue
         if license is not None and license!=m.license: continue
         text=" ".join([m.title,m.description,*m.tags])
-        if query not in (art.id,art.ref.raw_digest) and not q.issubset(_tokens(text)): continue
+        if exact:
+            if query not in (art.id,art.ref.raw_digest):continue
+        elif not q.issubset(_tokens(text)):continue
         results.append({"id":art.id,**art.model_dump(mode="json")})
         if len(results)>limit: break
-    return {"items":results[:limit],"next":results[limit-1]["id"] if len(results)>limit else None,"index":"authority_scan"}
+    return {"items":results[:limit],"next":results[limit-1]["id"] if len(results)>limit else None,"index":"authority_scan","snapshot":snapshot,"freshness":"authoritative"}
 
 def node(lab,project,id,kind,label,external=False):
     TypeAdapter(Identifier).validate_python(id)
@@ -91,3 +98,17 @@ def add_edge(lab,project,edge):
         lab.db.execute("INSERT INTO edges VALUES (?,?,?,?,?)",(project,e.source,e.target,e.relation,e.bytes()))
         lab._audit("edge",e.source)
     return e
+
+def resolve_collection(lab,project,id):
+    record=lab.record(project,"collection",id)
+    if record["mode"]=="pinned":return record
+    links={}
+    for r in lab.records(project,"metadata_revision"):links.setdefault(r["from"],set()).add(r["to"])
+    members=[]
+    for ref in record["members"]:
+        seen=set()
+        while ref in links:
+            if ref in seen or len(links[ref])!=1:raise Conflict("ambiguous metadata head")
+            seen.add(ref);ref=next(iter(links[ref]))
+        members.append(ref)
+    return {**record,"resolved":members}

@@ -23,6 +23,7 @@ def _vector(values,allow_missing=False):
     if not isinstance(values,list) or not 1<=len(values)<=1_000_000: raise ValueError("nonempty bounded vector required")
     if any(type(x) not in (int,float) and not (allow_missing and x is None) for x in values):
         raise ValueError("invalid numeric value")
+    if any(type(x) is int and abs(x)>2**53 for x in values):raise ValueError("integer exceeds exact floating reference range")
     vals=np.asarray([x for x in values if x is not None],dtype=float)
     if not vals.size or not np.isfinite(vals).all(): raise ValueError("finite observations required")
     return vals
@@ -149,13 +150,30 @@ def run(lab,project,operation,parameters,inputs=None,approved=False,timeout=60,c
                 worker.close()
         if status=="completed":
             data=canonical({"schema":"reference-result/v1","operation":operation,"values":result})
-            output=lab.import_stream(project,io.BytesIO(data),"reference-result.json","reference-result/v1","json",ScientificMetadata(title=operation))
-            outputs=[output.id]
         elif result is not None: warnings.append(str(result))
     except (KeyError,ValueError,OSError,RuntimeError) as exc:
         status="integrity_error" if "integrity" in str(exc) else "failed";warnings.append(str(exc))
-    final=ActivityRun(id=id,origin="local",activity=operation,activity_version="1",status=status,inputs=inputs,outputs=outputs,parameters=original,environment=env,seed=pending.seed,started_at=started,finished_at=now(),warnings=warnings,evidence="observed")
-    lab.put_record(project,"run",id,final.model_dump(mode="json"))
+    def final_record():
+        return ActivityRun(id=id,origin="local",activity=operation,activity_version="1",status=status,inputs=inputs,outputs=outputs,parameters=original,environment=env,seed=pending.seed,started_at=started,finished_at=now(),warnings=warnings,evidence="observed")
+    # Output publication, lineage and terminal ledger record commit together.
+    try:
+        from .catalog import add_edge
+        with lab.transaction():
+            lab._put(project,"node",id,{"id":id,"kind":"activity","label":operation,"external":False})
+            if status=="completed":
+                output=lab.import_stream(project,io.BytesIO(data),"reference-result.json","reference-result/v1","json",ScientificMetadata(title=operation))
+                outputs=[output.id]
+                for ref in dict.fromkeys(inputs+outputs):
+                    existing=lab.db.execute("SELECT body FROM records WHERE project=? AND kind='node' AND id=?",(project,ref)).fetchone()
+                    if not existing:lab._put(project,"node",ref,{"id":ref,"kind":"entity","label":ref[:12],"external":False})
+                for ref in dict.fromkeys(inputs):
+                    add_edge(lab,project,{"source":ref,"target":id,"relation":"derives","evidence":"observed"})
+                add_edge(lab,project,{"source":id,"target":output.id,"relation":"derives","evidence":"observed"})
+            final=final_record()
+            lab._put(project,"run",id,final.model_dump(mode="json"))
+    except (ValueError,KeyError,OSError) as exc:
+        status="failed";outputs=[];warnings.append("publication failed: "+str(exc))
+        final=final_record();lab.put_record(project,"run",id,final.model_dump(mode="json"))
     return final
 
 def reconcile_interrupted(lab,project):
@@ -163,13 +181,18 @@ def reconcile_interrupted(lab,project):
     completed={r["id"] for r in lab.records(project,"run")}
     ids=[]
     for r in lab.records(project,"attempt"):
-        if r["id"] not in completed:
+        if r["id"] not in completed and r["evidence"]=="observed":
             r.update(status="interrupted",finished_at=now(),warnings=["no committed terminal record"])
             final=ActivityRun.model_validate(r)
             lab.put_record(project,"run",final.id,final.model_dump(mode="json"));ids.append(final.id)
     return ids
 
-def rerun(lab,project,id,approved=False):
+def rerun(lab,project,id,approved=False,cancel=None):
     r=ActivityRun.model_validate(lab.record(project,"run",id))
     if r.evidence!="observed" or r.activity not in REGISTRY: raise ValueError("external rerun unsupported")
-    return run(lab,project,r.activity,r.parameters,r.inputs,approved)
+    q=run(lab,project,r.activity,r.parameters,r.inputs,approved,cancel=cancel)
+    from .comparison import compare_artifacts
+    comparisons=[]
+    for a,b in zip(q.outputs,r.outputs):comparisons.append(compare_artifacts(lab,project,a,b).model_dump(mode="json"))
+    lab.put_record(project,"rerun",q.id,{"id":q.id,"original":id,"environment_changed":q.environment!=r.environment,"comparisons":comparisons,"independent_replication":False})
+    return q

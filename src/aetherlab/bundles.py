@@ -123,7 +123,7 @@ def export(lab,project,destination):
             paths["blobs/"+art.ref.raw_digest]=lab.blobs/art.ref.raw_digest
         return _write_archive(destination,"project-exchange/v1",paths)
 
-KINDS={"diagnostic","metadata_revision","collection","node","observation","observation_receipt","deviation","attempt","run","external_run","external_run_receipt","claim","review","capability","capability_receipt","discovery","report","comparison","import_origin","source_run"}
+KINDS={"diagnostic","metadata_revision","collection","node","observation","observation_receipt","deviation","attempt","run","external_run","external_run_receipt","claim","review","capability","capability_receipt","discovery","report","comparison","import_origin","source_run","rerun","normalization","claim_transition","external_import_failure"}
 def _validate_snapshot(root):
     snap=loads((root/"project.json").read_bytes())
     if not isinstance(snap,dict) or set(snap)!={"schema","project","revisions","protocols","protocol_head","artifacts","receipts","records","edges"} or snap["schema"]!="project-exchange/v1":raise ValueError("project schema")

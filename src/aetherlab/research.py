@@ -13,6 +13,7 @@ def observe(lab,project,data):
     o=Observation.model_validate(data)
     p=protocol(lab,project,o.protocol)
     if o.value is None and not o.missing_reason:raise ValueError("missing reason required")
+    if o.value is not None and o.missing_reason:raise ValueError("missing reason on present value")
     if p.expected_unit!=o.unit:raise ValueError("declared outcome unit mismatch")
     if o.artifact:lab.artifact(project,o.artifact)
     if o.activity:lab.record(project,"run",o.activity)
@@ -56,7 +57,7 @@ def _evidence(lab,project,id):
         art=lab.artifact(project,id)
         return {"kind":"artifact","integrity":lab.verify_artifact(art.ref).integrity,"ref":id}
     except KeyError:pass
-    for kind in ("observation","run","external_run","deviation"):
+    for kind in ("observation","run","external_run","deviation","claim"):
         try:
             r=lab.record(project,kind,id)
             refs=[r["artifact"]] if kind=="observation" and r.get("artifact") else r.get("inputs",[])+r.get("outputs",[])
@@ -66,6 +67,10 @@ def _evidence(lab,project,id):
                 try:
                     if lab.verify_artifact(lab.artifact(project,ref).ref).integrity!="verified":integrity="corrupt"
                 except KeyError:integrity="missing"
+            if kind=="claim":
+                # Claim targets are evidence records, never other claims; prevent recursive review cycles.
+                links=r.get("links",[])
+                if any(x.get("target")==id for x in links):integrity="corrupt"
             return {"kind":kind,"integrity":integrity,"ref":id,"imported":kind=="external_run"}
         except KeyError:continue
     return {"kind":"unknown","integrity":"missing","ref":id}
@@ -76,7 +81,7 @@ def add_claim(lab,project,data):
     protocol(lab,project,c.protocol)
     if c.parent:lab.record(project,"claim",c.parent)
     for e in c.links:
-        if _evidence(lab,project,e.target)["kind"]=="unknown":raise ValueError("unknown evidence target")
+        if _evidence(lab,project,e.target)["kind"] in ("unknown","claim"):raise ValueError("unknown or non-admitted evidence target")
     lab.put_record(project,"claim",c.id,c.model_dump(mode="json"))
     return c
 
@@ -94,7 +99,22 @@ def review_claim(lab,project,id,reviewer,note,expected_revision):
     if expected_revision!=id:raise Conflict("review target changed")
     if any(x.get("parent")==id for x in lab.records(project,"claim")):raise Conflict("claim superseded")
     if not reviewer or not note:raise ValueError("reviewer and note required")
+    if claim_status(lab,project,id)=="withdrawn":raise Conflict("claim withdrawn")
     findings=claim_findings(lab,project,id)
     if any(f["integrity"]!="verified" or f.get("superseded") for f in findings):raise ValueError("evidence incomplete or stale")
     rid=uid();body={"id":rid,"claim":id,"reviewer":reviewer,"note":note,"status":"reviewed","at":now(),"external_peer_review":False}
     lab.put_record(project,"review",rid,body);return body
+
+def transition_claim(lab,project,id,status,actor,note):
+    c=Claim.model_validate(lab.record(project,"claim",id))
+    if status not in ("under_review","withdrawn") or not actor or not note:raise ValueError("invalid claim transition")
+    if any(x.get("parent")==id for x in lab.records(project,"claim")):raise Conflict("claim superseded")
+    rec={"id":uid(),"claim":id,"status":status,"actor":actor,"note":note,"at":now()}
+    lab.put_record(project,"claim_transition",rec["id"],rec)
+    return rec
+
+def claim_status(lab,project,id):
+    c=Claim.model_validate(lab.record(project,"claim",id))
+    if any(x.get("parent")==id for x in lab.records(project,"claim")):return "superseded"
+    events=[x for x in lab.records(project,"claim_transition") if x["claim"]==id]+[x for x in lab.records(project,"review") if x["claim"]==id]
+    return max(events,key=lambda x:(x["at"],x["id"]))["status"] if events else c.status
