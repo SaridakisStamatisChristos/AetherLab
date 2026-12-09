@@ -1,8 +1,8 @@
 # AetherLab
 
-**Local-first scientific research workstation** — immutable evidence, reproducible reference activities and portable laboratories.
+**AetherLab 0.1.0rc1 · Local-first scientific research workstation** — immutable evidence, reproducible reference activities and portable laboratories.
 
-> Native CI candidate: 71/71 tests on each of four Windows/Ubuntu × Python 3.11/3.12 jobs. 24/24 benchmark checks passed. Formal A–F handoff closure is still blocked by remaining acceptance criteria; see the [qualification report](docs/QUALIFICATION_REPORT.md). No external Aether installation is required.
+> Previous exact-revision native CI: 71/71 tests on each of four Windows/Ubuntu × Python 3.11/3.12 jobs. 24/24 benchmark checks passed. Formal A–F handoff closure is still blocked by remaining acceptance criteria; see the [qualification report](docs/QUALIFICATION_REPORT.md). No external Aether installation is required.
 
 ![Actual Chromium artifact explorer showing a synthetic CSV](docs/assets/artifact-explorer.jpg)
 

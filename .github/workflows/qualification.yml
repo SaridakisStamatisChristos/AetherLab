@@ -1,7 +1,7 @@
 name: Native release qualification
 on:
   push:
-    branches: ['feature/**']
+    branches: [main, 'feature/**']
   workflow_dispatch:
 permissions:
   contents: read
