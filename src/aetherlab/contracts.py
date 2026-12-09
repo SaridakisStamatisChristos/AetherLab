@@ -1,5 +1,5 @@
 from typing import Annotated, Literal, Any
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from .canonical import canonical, digest
 
 Identifier=Annotated[str,StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$")]
@@ -8,6 +8,11 @@ Status=Literal["not_attempted","blocked","running","completed","failed","cancell
 class Record(BaseModel):
     model_config=ConfigDict(extra="forbid",strict=True,frozen=True,allow_inf_nan=False)
     schema_version: Literal[1]=1
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def strict_version(cls, v):
+        if type(v) is not int or v != 1: raise ValueError("unsupported schema version")
+        return v
     def bytes(self): return canonical(self.model_dump(mode="json"))
 
 class Limits(Record):
@@ -41,6 +46,10 @@ class ArtifactVersion(Record):
     ref:ArtifactRef
     metadata:ScientificMetadata
     size:int=Field(ge=0,le=64*1024**2)
+    @model_validator(mode="after")
+    def metadata_identity(self):
+        if self.ref.metadata_digest != digest(self.metadata.bytes()): raise ValueError("metadata digest mismatch")
+        return self
     @property
     def id(self): return self.ref.semantic_digest
 

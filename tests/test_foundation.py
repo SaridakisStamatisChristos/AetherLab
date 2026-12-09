@@ -1,5 +1,6 @@
 import hashlib
 import io
+import sqlite3
 import pytest
 from aetherlab import Workspace, Conflict, ScientificMetadata, Limits
 from aetherlab.canonical import canonical, loads
@@ -46,6 +47,9 @@ def test_limits_and_rollback(tmp_path):
         assert list(lab.stage.iterdir())==[]
         with pytest.raises(RuntimeError):
             with lab.transaction():
-                lab.db.execute("DELETE FROM projects")
+                lab.db.execute("UPDATE projects SET head=? WHERE id=?",("temporary",p.id))
                 raise RuntimeError("inject")
+        assert lab.project(p.id)==p
+        with pytest.raises(sqlite3.IntegrityError):
+            with lab.transaction(): lab.db.execute("DELETE FROM projects")
         assert lab.project(p.id)==p
