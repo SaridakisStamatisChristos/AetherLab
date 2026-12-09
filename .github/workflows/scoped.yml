@@ -22,3 +22,16 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           AETHERLAB_BROWSER=1 AETHERLAB_ASSETS=browser-assets python -m pytest -q -s tests/test_browser.py
+      - name: Specification benchmarks
+        if: contains(github.event.head_commit.message, '[bench]')
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: python scripts/benchmark.py
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(github.event.head_commit.message, '[bench]')
+        with:
+          name: benchmark-evidence
+          path: |
+            benchmark-results.json
+            calibration.png
