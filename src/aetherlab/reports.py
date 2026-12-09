@@ -60,8 +60,9 @@ def build(lab,project,title,sections):
         md_parts.append("## "+html.escape(heading)+"\n\n"+html.escape(note)+"\n\n"+html.escape(details))
     doc="""<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>"""+html.escape(title)+"""</title><style>body{font:16px system-ui;max-width:900px;margin:3rem auto;padding:1rem;color:#17233b}section{border-top:1px solid #ddd}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%}</style><h1>"""+html.escape(title)+"</h1><p>Local research record. Integrity is not scientific validity or independent replication.</p>"+''.join(html_parts)+"</html>"
     md="# "+html.escape(title)+"\n\n"+"\n\n".join(md_parts)+"\n"
-    a=lab.import_stream(project,io.BytesIO(doc.encode()),"report.html","report-html/v1","opaque",ScientificMetadata(title=title))
-    b=lab.import_stream(project,io.BytesIO(md.encode()),"report.md","report-markdown/v1","markdown",ScientificMetadata(title=title))
-    id=uid();rec={"id":id,"title":title,"sections":sections,"refs":refs,"html":a.id,"markdown":b.id,"created_at":now()}
-    lab.put_record(project,"report",id,rec)
+    with lab.transaction():
+        a=lab.import_stream(project,io.BytesIO(doc.encode()),"report.html","report-html/v1","opaque",ScientificMetadata(title=title))
+        b=lab.import_stream(project,io.BytesIO(md.encode()),"report.md","report-markdown/v1","markdown",ScientificMetadata(title=title))
+        id=uid();rec={"id":id,"title":title,"sections":sections,"refs":refs,"html":a.id,"markdown":b.id,"created_at":now()}
+        lab.put_record(project,"report",id,rec)
     return rec

@@ -1,5 +1,6 @@
 """Consistent workspace backups and explicit project revision comparison."""
 import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -30,12 +31,22 @@ def restore(source,destination):
         try:
             conn.execute("PRAGMA trusted_schema=OFF")
             if conn.execute("PRAGMA user_version").fetchone()[0]!=1 or conn.execute("PRAGMA integrity_check").fetchone()[0]!="ok":raise ValueError("backup database integrity")
+            with Workspace.open(Path(td)/"reference") as reference:
+                sql="SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"
+                if [tuple(r) for r in conn.execute(sql)]!=[tuple(r) for r in reference.db.execute(sql)]:raise ValueError("unexpected backup schema")
+            if conn.execute("PRAGMA foreign_key_check").fetchone():raise ValueError("backup foreign key failure")
             rows=conn.execute("SELECT DISTINCT raw,size FROM artifacts").fetchall()
+            if any(not isinstance(h,str) or not re.fullmatch(r"[0-9a-f]{64}",h) or type(n) is not int or n<0 for h,n in rows):raise ValueError("invalid backup artifact identity")
             expected={r[0] for r in rows}
             actual={p.name for p in (root/"blobs").iterdir()} if (root/"blobs").exists() else set()
             if actual!=expected:raise ValueError("backup blob set")
             for h,n in rows:
                 if (root/"blobs"/h).stat().st_size!=n:raise ValueError("backup artifact size")
+            from .contracts import ArtifactVersion
+            for project,id,raw,size,body in conn.execute("SELECT project,id,raw,size,body FROM artifacts"):
+                a=ArtifactVersion.model_validate(loads(body))
+                if (a.id,a.ref.raw_digest,a.size)!=(id,raw,size):raise ValueError("backup catalog identity mismatch")
+            if conn.execute("SELECT 1 FROM projects p LEFT JOIN revisions r ON r.id=p.head AND r.project=p.id WHERE r.id IS NULL").fetchone():raise ValueError("backup missing project revision")
         finally:conn.close()
         if dest.exists():raise ValueError("restore destination appeared")
         os.rename(root,dest)

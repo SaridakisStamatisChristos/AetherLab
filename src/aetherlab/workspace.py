@@ -86,12 +86,17 @@ COMMIT;
                 if nested:self.db.execute("RELEASE "+name)
                 else:
                     self._check_quota()
+                    self._fault("before_commit")
                     self.db.commit()
+                    self._fault("after_commit")
             except BaseException:
                 if nested:
                     self.db.execute("ROLLBACK TO "+name);self.db.execute("RELEASE "+name)
                 else:self.db.rollback()
                 raise
+
+    def _fault(self,point):
+        """Internal fault-injection seam; never configured by imported data."""
 
     def _check_quota(self):
         pages=self.db.execute("PRAGMA page_count").fetchone()[0]
@@ -179,6 +184,7 @@ COMMIT;
                     if size>self.limits.artifact_bytes: raise ValueError("artifact limit")
                     hash_.update(chunk); target.write(chunk)
                 target.flush(); os.fsync(target.fileno())
+            self._fault("after_stage")
             raw=hash_.hexdigest()
             ref=ArtifactRef(format=format,declared_schema=schema,raw_digest=raw,metadata_digest=digest(metadata.bytes()))
             artifact=ArtifactVersion(ref=ref,metadata=metadata,size=size)
@@ -191,6 +197,7 @@ COMMIT;
                 if not dest.exists():
                     if used+size>self.limits.workspace_bytes: raise ValueError("workspace quota")
                     os.replace(tmp,dest)
+                    self._fault("after_rename")
                 if dest.is_symlink() or self._file_digest(dest)!=(raw,size): raise ValueError("blob integrity error")
                 self.db.execute("INSERT OR IGNORE INTO artifacts VALUES (?,?,?,?,?)",(project_id,artifact.id,raw,size,artifact.bytes()))
                 receipt=ImportReceipt(id=uid(),project_id=project_id,artifact_id=artifact.id,source=source,imported_at=now())
@@ -219,7 +226,8 @@ COMMIT;
     def read_artifact(self,project_id,id):
         art=self.artifact(project_id,id)
         if self.verify_artifact(art.ref).integrity!="verified": raise ValueError("artifact integrity error")
-        data=(self.blobs/art.ref.raw_digest).read_bytes()
+        with (self.blobs/art.ref.raw_digest).open("rb") as stream:
+            data=stream.read(self.limits.artifact_bytes+1)
         if len(data)!=art.size or digest(data)!=art.ref.raw_digest: raise ValueError("artifact changed")
         return data
 

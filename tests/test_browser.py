@@ -9,7 +9,8 @@ from aetherlab.workbench import Workbench
 
 @pytest.mark.skipif(os.environ.get("AETHERLAB_BROWSER")!="1",reason="native browser qualification explicitly enabled")
 def test_native_browser(tmp_path):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright,expect
+    import re
     with Workspace.open(tmp_path/"lab") as lab:
         s=Workbench(lab);t=threading.Thread(target=s.serve_forever);t.start()
         try:
@@ -23,11 +24,11 @@ def test_native_browser(tmp_path):
                 page.route("**/*",route);page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(s.origin);page.locator("#project-title").fill("Synthetic calibration laboratory")
                 page.locator("#new-project button").click()
-                page.wait_for_function("document.querySelector('#active-title').textContent==='Synthetic calibration laboratory'")
+                expect(page.locator("#active-title")).to_have_text("Synthetic calibration laboratory")
                 page.locator("#artifact-file").set_input_files({"name":"measurements.csv","mimeType":"text/csv","buffer":b"\xef\xbb\xbfid,value,note\n9007199254740993,1.25,a\n9007199254740994,NA,\n"})
                 page.locator("#artifact-format").select_option("csv");page.locator("#artifact-schema").fill("table/v1")
                 page.locator("#upload button").click()
-                page.wait_for_function("document.querySelector('#artifact-id').value.length===64")
+                expect(page.locator("#artifact-id")).to_have_value(re.compile(r"^[0-9a-f]{64}$"))
                 page.locator("#table-spec").fill('{"columns":[{"name":"id","kind":"int64"},{"name":"value","kind":"decimal","null_token":"NA"},{"name":"note","kind":"string"}]}')
                 page.locator("#preview-form button").click()
                 page.get_by_text("9007199254740993",exact=True).wait_for()
@@ -40,16 +41,16 @@ def test_native_browser(tmp_path):
                 page.locator('nav button[data-tab="protocol"]').click()
                 page.locator("#question").fill("Does the line fit?")
                 page.locator("#freeze").check();page.locator("#protocol-form button").click()
-                page.wait_for_function("document.querySelector('#protocol-id').value.length===32")
+                expect(page.locator("#protocol-id")).to_have_value(re.compile(r"^[0-9a-f]{32}$"))
                 page.locator('nav button[data-tab="activities"]').click()
                 page.locator("#operation").select_option("least_squares");page.locator("#approve").check()
                 page.locator("#run-button").click()
-                page.wait_for_function("document.querySelector('#job-output').textContent.includes('completed')",timeout=60000)
+                expect(page.locator("#job-output")).to_contain_text("completed",timeout=60000)
                 assert "completed" in page.locator("#job-output").inner_text()
                 page.locator('nav button[data-tab="reports"]').click();page.locator("#plot-form button").click()
-                page.wait_for_function("document.querySelector('#plot-output').textContent.includes('raw_digest')")
+                expect(page.locator("#plot-output")).to_contain_text("raw_digest")
                 page.locator("#report-form button").click()
-                page.wait_for_function("!document.querySelector('#report-download').disabled")
+                expect(page.locator("#report-download")).to_be_enabled()
                 with page.expect_download() as downloaded:page.locator("#report-download").click()
                 assert Path(downloaded.value.path()).read_bytes().startswith(b"<!doctype html>")
                 with page.expect_download() as downloaded:page.locator("#export-bundle").click()
